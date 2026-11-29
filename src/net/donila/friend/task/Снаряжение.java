@@ -86,6 +86,9 @@ public final class Снаряжение {
 
     public static int ступеньМеча(ItemStack чем) {
         Item item;
+        if (!чем.isEmpty() && чем.getItem() instanceof net.minecraft.item.MaceItem) {
+            return 5;
+        }
         if (чем.isEmpty() || !(чем.getItem() instanceof SwordItem) || !((item = чем.getItem()) instanceof ToolItem)) {
             return 0;
         }
@@ -296,6 +299,9 @@ public final class Снаряжение {
     static float уронБезЧар(ItemStack меч) {
         float f;
         Item item = меч.getItem();
+        if (item instanceof net.minecraft.item.MaceItem) {
+            return 12.0f;
+        }
         if (item instanceof ToolItem) {
             ToolItem t = (ToolItem)item;
             f = t.getMaterial().getAttackDamage() + 4.0f;

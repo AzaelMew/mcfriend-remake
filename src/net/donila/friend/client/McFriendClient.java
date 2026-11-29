@@ -42,7 +42,9 @@ import net.donila.friend.face.Peepers;
 import net.donila.friend.home.BoryaBeds;
 import net.donila.friend.home.HomeZones;
 import net.donila.friend.home.PlacedMarks;
+import net.donila.friend.skills.FightProgress;
 import net.donila.friend.skills.MineProgress;
+import net.donila.friend.skills.SkillTiers;
 import net.donila.friend.skills.ОкноШахты;
 import net.donila.friend.task.ВерстакПоказ;
 import net.donila.friend.wheel.WheelAsk;
@@ -80,6 +82,7 @@ implements ClientModInitializer {
     private static KeyBinding openWheel;
     private static KeyBinding openMark;
     private static KeyBinding lowGraphicsKey;
+    private static KeyBinding revealSkillsKey;
 
     public void onInitializeClient() {
         EntityRendererRegistry.register(ModEntities.FRIEND, FriendRenderer::new);
@@ -98,6 +101,7 @@ implements ClientModInitializer {
         ПроверкаКлиент.register();
         openMark = KeyBindingHelper.registerKeyBinding((KeyBinding)new KeyBinding("key.mcfriend.mark", InputUtil.Type.KEYSYM, 66, "category.mcfriend"));
         lowGraphicsKey = KeyBindingHelper.registerKeyBinding((KeyBinding)new KeyBinding("key.mcfriend.low_graphics", InputUtil.Type.KEYSYM, 71, "category.mcfriend"));
+        revealSkillsKey = KeyBindingHelper.registerKeyBinding((KeyBinding)new KeyBinding("key.mcfriend.reveal_skills", InputUtil.Type.KEYSYM, 80, "category.mcfriend"));
         ОкноБориКлиент.register();
         ClientPlayNetworking.registerGlobalReceiver(ОкноШахты.TYPE, (payload, context) -> context.client().execute(() -> {
             SkillsScreen.шахтуСразу = true;
@@ -137,6 +141,16 @@ implements ClientModInitializer {
             client.options.jumpKey.setPressed(false);
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (revealSkillsKey != null && revealSkillsKey.wasPressed()) {
+                FightProgress.показать(java.util.List.of(1, 2, 3, 4, 5), java.util.List.of("м1", "м2", "м3", "м4", "м5", "б1", "б2", "б3", "б4", "лук", "арбалет", "меткость", "скелеты", "крипер", "размах", "щит", "прыжок"));
+                MineProgress.показать(java.util.List.of(1, 2, 3, 4, 5), java.util.List.of("к1", "к2", "к3", "к4", "к5", "сам", "удача1", "удача2", "удача3", "удача4", "находки"));
+                for (String ветка : new String[]{"borya", "garden", "herd", "friend"}) {
+                    SkillTiers.показать(ветка, 5);
+                }
+                if (client.player != null) {
+                    client.player.sendMessage((Text)Text.literal("Все ветки навыков показаны"), false);
+                }
+            }
             if (lowGraphicsKey != null && lowGraphicsKey.wasPressed()) {
                 Settings s = Settings.get();
                 s.lowGraphics = !s.lowGraphics;

@@ -86,5 +86,6 @@
   "mcfriend.follow.tired": "Боря устал, он не может бежать быстро. Не отходи далеко, вернись к нему: %1$s %2$s %3$s",
   "mcfriend.mine.learned": "У Бори открылся навык владения киркой",
   "item.mcfriend.borya_egg": "Яйцо Бори",
-  "key.mcfriend.low_graphics": "Лёгкая графика (слабый ПК)"
+  "key.mcfriend.low_graphics": "Лёгкая графика (слабый ПК)",
+  "key.mcfriend.reveal_skills": "Показать все навыки"
 }

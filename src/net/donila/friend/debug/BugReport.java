@@ -93,7 +93,7 @@ public final class BugReport {
         StringBuilder body = new StringBuilder();
         body.append("## Что не так\n\n").append(текст).append("\n\n");
         body.append("## Окружение\n\n")
-            .append("- Мод: Боря 1.1.0 (mcfriend)\n")
+            .append("- Мод: Боря 1.2.0 (mcfriend)\n")
             .append("- Minecraft: 1.21.1, Java: ").append(System.getProperty("java.version")).append('\n')
             .append("- ОС: ").append(System.getProperty("os.name")).append(' ')
             .append(System.getProperty("os.version")).append('\n')
@@ -105,7 +105,7 @@ public final class BugReport {
         body.append("\nПроверь, нет ли в логе личных данных, перед отправкой.\n");
 
         String заголовок = текст.length() > 80 ? текст.substring(0, 80) + "…" : текст;
-        String url = РЕПО + "?title=" + кодировать("[Баг 1.1.0] " + заголовок) + "&body=" + кодировать(body.toString());
+        String url = РЕПО + "?title=" + кодировать("[Баг 1.2.0] " + заголовок) + "&body=" + кодировать(body.toString());
 
         try {
             Files.createDirectories(gameDir.resolve("config"));

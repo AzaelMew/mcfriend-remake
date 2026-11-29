@@ -88,7 +88,8 @@ public final class Рыбалка implements Task {
             who.WalkTo(this.вода);
             return;
         }
-        ItemStack рыба = new ItemStack((net.minecraft.item.ItemConvertible)(who.getRandom().nextBoolean() ? Items.COD : Items.SALMON));
+        int сколько = net.donila.friend.skills.BoryaSkills.есть(net.donila.friend.skills.BoryaSkills.УЛОВ) ? 2 : 1;
+        ItemStack рыба = new ItemStack((net.minecraft.item.ItemConvertible)(who.getRandom().nextBoolean() ? Items.COD : Items.SALMON), сколько);
         PlayerEntity ты = who.getWorld().getClosestPlayer((Entity)who, 12.0);
         if (ты != null && !ты.isSpectator()) {
             Toss.подНоги(who, рыба, ты.getEyePos());

@@ -11,6 +11,9 @@ public final class BoryaSkills {
     public static final String ДОЛГОЖИТЕЛЬ = "долгожитель";
     public static final String РЫБАЛКА = "рыбалка";
     public static final String ДОЗОР = "дозор";
+    public static final String ЗАЩИТА = "защита";
+    public static final String ПОДАРКИ = "подарки";
+    public static final String УЛОВ = "улов";
 
     private BoryaSkills() {
     }

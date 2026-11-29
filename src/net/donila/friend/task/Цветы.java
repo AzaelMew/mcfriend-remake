@@ -54,7 +54,11 @@ public final class Цветы {
     /** Прокачка «Дружба»: чем ближе Боря, тем чаще дарит цветы и говорит. */
     public static long пауза() {
         int ур = Math.max(1, SkillTiers.ступень("friend"));
-        return Math.max(300L, ПАУЗА - (long)(ур - 1) * 200L);
+        long пауза = Math.max(300L, ПАУЗА - (long)(ур - 1) * 200L);
+        if (net.donila.friend.skills.BoryaSkills.есть(net.donila.friend.skills.BoryaSkills.ПОДАРКИ)) {
+            пауза /= 2L;
+        }
+        return пауза;
     }
     public static final int ВМЕСТЕ = 30;
     static final long ЖДЁТ = 300L;

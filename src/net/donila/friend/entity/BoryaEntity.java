@@ -1115,6 +1115,9 @@ Speaks {
      */
     @Override
     public boolean damage(DamageSource source, float amount) {
+        if (BoryaSkills.есть(BoryaSkills.ЗАЩИТА)) {
+            amount *= 0.75f;
+        }
         if (!this.getWorld().isClient && source.getAttacker() instanceof PlayerEntity && amount > 0.0f) {
             this.обидеть(0.5f + amount * 0.2f);
         }

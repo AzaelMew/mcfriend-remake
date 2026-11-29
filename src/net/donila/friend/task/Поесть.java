@@ -1848,7 +1848,7 @@ implements Task {
         if (!(кто instanceof ServerPlayerEntity) || (ты = (ServerPlayerEntity)кто).isSpectator() || !who.canSee((Entity)ты)) {
             return;
         }
-        if (ты.getHungerManager().getFoodLevel() <= 6 && сейчас >= this.отдалСвоюВ && !who.злится()) {
+        if (ты.getHungerManager().getFoodLevel() <= 6 && сейчас >= this.отдалСвоюВ && !who.злится() && who.мой((PlayerEntity)ты)) {
             if (who.плохоОтносится()) {
                 this.отдалСвоюВ = сейчас + 1200L;
                 Remark.сказать(who, Lines.ОТНОШЕНИЯ_ПЛОХО, null);

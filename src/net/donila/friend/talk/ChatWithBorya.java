@@ -9,6 +9,7 @@ import net.donila.friend.entity.BoryaEntity;
 import net.donila.friend.mind.Llm;
 import net.donila.friend.mind.Settings;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Box;
 
@@ -48,6 +49,10 @@ public final class ChatWithBorya {
                 BoryaEntity.class,
                 new Box(sender.getBlockPos()).expand(Math.max(4.0, s.hearingRange)),
                 з -> з.isAlive() && !з.вОбмороке() && !з.isSleeping());
+            if (список.isEmpty()) {
+                return;
+            }
+            список.removeIf(з -> !з.мой((PlayerEntity)sender));
             if (список.isEmpty()) {
                 return;
             }

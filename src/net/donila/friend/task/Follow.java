@@ -934,6 +934,8 @@ implements Task {
             PlayerEntity хозяин = who.getWorld().getPlayerByUuid(who.хозяин());
             if (хозяин != null && !хозяин.isSpectator() && хозяин.isAlive() && хозяин.squaredDistanceTo(who) <= 4096.0) {
                 this.player = хозяин;
+            } else {
+                this.player = null;
             }
         }
         if (this.player == null && !who.былРядом()) {

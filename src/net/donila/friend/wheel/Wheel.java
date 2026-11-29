@@ -98,10 +98,9 @@ public final class Wheel {
 
     public static BoryaEntity ближний(ServerPlayerEntity игрок) {
         List<BoryaEntity> все = new ArrayList<BoryaEntity>(игрок.getServerWorld().getEntitiesByType(ModEntities.BORYA,
-            б -> б.isAlive() && б.squaredDistanceTo((Entity)игрок) <= 16384.0));
+            б -> б.isAlive() && б.мой(игрок) && б.squaredDistanceTo((Entity)игрок) <= 16384.0));
         Comparator<BoryaEntity> поБлилости = Comparator.comparingDouble(б -> игрок.squaredDistanceTo((Entity)б));
-        return все.stream().filter(б -> игрок.getUuid().equals(б.хозяин())).min(поБлилости)
-            .orElseGet(() -> все.stream().min(поБлилости).orElse(null));
+        return все.stream().min(поБлилости).orElse(null);
     }
 
     public static BlockPos кровать(ServerPlayerEntity игрок, long смотрю) {

@@ -130,6 +130,9 @@ public final class Цветы {
         if (вид == null || взято.from() == null) {
             return;
         }
+        if (взято.from() instanceof PlayerEntity && !who.мой((PlayerEntity)взято.from())) {
+            return;
+        }
         if (взято.from() instanceof PlayerEntity && who.плохоОтносится()) {
             Remark.сказать(who, Lines.ОТНОШЕНИЯ_ПЛОХО, null);
             return;

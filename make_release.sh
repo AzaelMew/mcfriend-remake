@@ -17,6 +17,7 @@ pack() {
     fi
     local zip="release/mcfriend-${name}.zip"
     rm -f "$zip"
+    rm -rf "/tmp/opencode/release-$name"
     mkdir -p "/tmp/opencode/release-$name"
     cp "$jar" "/tmp/opencode/release-$name/mcfriend-1.2.0.jar"
     cp README.md "/tmp/opencode/release-$name/README.md" 2>/dev/null || true

@@ -936,7 +936,7 @@ extends Screen {
         HashMap<Узел, double[]> мера = new HashMap<Узел, double[]>();
         for (Узел узел : УЗЛЫ) {
             double м2;
-            double d2 = d = открыто ? 1.0 : (t - FightScreen.началоКружка(узел.ст(), узел.ряд())) / 600.0;
+            double d2 = d = 1.0;
             м2 = d <= 0.0 ? 0.0 : (d >= 1.0 ? 1.0 : FightScreen.упруго(d, 1.25, 0.8));
             if (Math.abs(м2 - 1.0) < 0.005) {
                 м2 = 1.0;

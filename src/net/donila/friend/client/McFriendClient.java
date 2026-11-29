@@ -24,6 +24,7 @@ import net.donila.friend.client.WalkerRenderer;
 import net.donila.friend.client.WalkerWatch;
 import net.donila.friend.client.okno.ОкноБориКлиент;
 import net.donila.friend.client.skills.SkillsScreen;
+import net.donila.friend.mind.Settings;
 import net.donila.friend.client.wheel.WheelScreen;
 import net.donila.friend.client.ВерстакПризрак;
 import net.donila.friend.client.КамераПовтора;
@@ -78,6 +79,7 @@ implements ClientModInitializer {
     private static KeyBinding openSkills;
     private static KeyBinding openWheel;
     private static KeyBinding openMark;
+    private static KeyBinding lowGraphicsKey;
 
     public void onInitializeClient() {
         EntityRendererRegistry.register(ModEntities.FRIEND, FriendRenderer::new);
@@ -95,6 +97,7 @@ implements ClientModInitializer {
         WheelScreen.клавиша = openWheel = KeyBindingHelper.registerKeyBinding((KeyBinding)new KeyBinding("key.mcfriend.wheel", InputUtil.Type.KEYSYM, 82, "category.mcfriend"));
         ПроверкаКлиент.register();
         openMark = KeyBindingHelper.registerKeyBinding((KeyBinding)new KeyBinding("key.mcfriend.mark", InputUtil.Type.KEYSYM, 66, "category.mcfriend"));
+        lowGraphicsKey = KeyBindingHelper.registerKeyBinding((KeyBinding)new KeyBinding("key.mcfriend.low_graphics", InputUtil.Type.KEYSYM, 71, "category.mcfriend"));
         ОкноБориКлиент.register();
         ClientPlayNetworking.registerGlobalReceiver(ОкноШахты.TYPE, (payload, context) -> context.client().execute(() -> {
             SkillsScreen.шахтуСразу = true;
@@ -132,6 +135,16 @@ implements ClientModInitializer {
             client.options.forwardKey.setPressed(false);
             client.options.sprintKey.setPressed(false);
             client.options.jumpKey.setPressed(false);
+        });
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (lowGraphicsKey != null && lowGraphicsKey.wasPressed()) {
+                Settings s = Settings.get();
+                s.lowGraphics = !s.lowGraphics;
+                s.save();
+                if (client.player != null) {
+                    client.player.sendMessage((Text)Text.literal(s.lowGraphics ? "Лёгкая графика: ВКЛ" : "Лёгкая графика: ВЫКЛ"), false);
+                }
+            }
         });
         ClientTickEvents.END_CLIENT_TICK.register(Bubbles::слушать);
         ClientTickEvents.END_CLIENT_TICK.register(МирЗагруженКлиент::тик);

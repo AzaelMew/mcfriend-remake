@@ -12,6 +12,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.List;
 import net.donila.friend.client.okno.МирКопия;
+import net.donila.friend.mind.Settings;
 import net.donila.friend.client.okno.ОкноБориScreen;
 import net.donila.friend.client.okno.СуществаВОкне;
 import net.donila.friend.okno.ОкноБориСостояние;
@@ -550,7 +551,7 @@ public final class КамераБори {
     }
 
     private static void нарисовать(MinecraftClient игра, ShaderProgram sh, List<RenderLayer> слои, int i, float режим, int вМаске, Matrix4f проекция, Matrix4f вид, Vec3d камера) {
-        if (i < 0) {
+        if (i < 0 || Settings.get().lowGraphics) {
             return;
         }
         RenderLayer слой = слои.get(i);

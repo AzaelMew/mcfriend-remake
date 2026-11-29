@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.donila.friend.McFriend;
+import net.donila.friend.mind.Settings;
 import net.donila.friend.client.skills.SkillSounds;
 import net.donila.friend.client.skills.SkillsScreen;
 import net.donila.friend.skills.FightProgress;
@@ -690,6 +691,10 @@ extends Screen {
     }
 
     private void фон(DrawContext g, float partialTick, double аф) {
+        if (Settings.get().lowGraphics) {
+            this.renderBackground(g, 0, 0, partialTick);
+            return;
+        }
         boolean таять;
         super.renderBackground(g, 0, 0, partialTick);
         g.draw();

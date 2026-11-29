@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.donila.friend.McFriend;
+import net.donila.friend.mind.Settings;
 import net.donila.friend.client.skills.BoryaFace;
 import net.donila.friend.client.skills.BranchScreen;
 import net.donila.friend.client.skills.Branches;
@@ -354,6 +355,10 @@ extends Screen {
     }
 
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        if (Settings.get().lowGraphics) {
+            super.renderBackground(context, mouseX, mouseY, delta);
+            return;
+        }
         double q;
         double d = q = this.открыт == Long.MIN_VALUE ? 1.0 : SkillHover.плавно(Math.max(0.0, Math.min(1.0, (double)(Util.getMeasuringTimeMs() - this.открыт) / 300.0)));
         if (q >= 1.0 || this.client.world == null) {

@@ -41,6 +41,8 @@ public class Settings {
     public int talkPause = 30;
     public double pickupReach = 1.5;
     public boolean panelOpen = true;
+    // Лёгкая графика для слабых ПК: без blur/framebuffer и тяжёлого шейдера окна.
+    public boolean lowGraphics = false;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static Settings current;
     public double idleStandMinSeconds = 4.0;

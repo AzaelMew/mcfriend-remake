@@ -1,0 +1,30 @@
+# Сборка и кэши Gradle
+.gradle/
+**/.gradle/
+build/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+!forge/gradle/wrapper/gradle-wrapper.jar
+
+# Логи и падения JVM
+*.log
+logs/
+hs_err_pid*.log
+replay_pid*.log
+crash-reports/
+
+# Временные/бинарные артефакты
+*.class
+*.tmp
+core
+core.*
+release/*.zip
+publish/*.zip
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Локальные настройки лаунчера
+launcher-backup/

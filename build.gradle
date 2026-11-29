@@ -1,0 +1,72 @@
+plugins {
+    id 'fabric-loom' version '1.11.8'
+    id 'maven-publish'
+}
+
+version = '1.1.0'
+group = 'net.donila'
+
+// Версию Minecraft можно переопределить: -PmcVersion=1.21.11 -PyarnVersion=... -PfabricApiVersion=...
+def mcVersion = project.findProperty('mcVersion') ?: '1.21.1'
+def yarnVersion = project.findProperty('yarnVersion') ?: '1.21.1+build.3'
+def fabricApiVersion = project.findProperty('fabricApiVersion') ?: '0.116.18+1.21.1'
+def loaderVersion = project.findProperty('loaderVersion') ?: '0.16.14'
+
+base {
+    archivesName = 'mcfriend'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mcVersion}"
+    mappings "net.fabricmc:yarn:${yarnVersion}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${loaderVersion}"
+
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+}
+
+// Декомпилированные исходники лежат в src/, ресурсы — в assets/.
+sourceSets {
+    main {
+        java {
+            srcDirs = ['src']
+        }
+        resources {
+            srcDirs = ['assets']
+        }
+    }
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+    withSourcesJar()
+}
+
+// Чистые JVM-аргументы для тестового клиента (без костылей лаунчера),
+// плюс отключение сжатых указателей: падение было в oop_oop_iterate<narrowOop>.
+loom {
+    runs {
+        client {
+            vmArgs("-Xmx2g", "-XX:-UseCompressedOops")
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+    // Декомпилированные исходники: показывать сразу все ошибки типизации.
+    options.compilerArgs += ['-Xmaxerrs', '1000']
+}

@@ -1,0 +1,11 @@
+-Xmx2G
+-Xms2G
+-Xss1M
+-XX:+UseZGC
+-XX:+ZGenerational
+-XX:+UnlockExperimentalVMOptions
+-XX:+ParallelRefProcEnabled
+-XX:MaxGCPauseMillis=50
+-XX:+DisableExplicitGC
+-XX:+PerfDisableSharedMem
+-Dfile.encoding=UTF-8

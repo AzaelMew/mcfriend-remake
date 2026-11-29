@@ -1,0 +1,2 @@
+# kind	owner	oldName	newOwner	newName	descriptor
+m	net/donila/friend/entity/ModEntities	register	net/donila/friend/neoforge/Bridge	deferEntityAttributes	()V

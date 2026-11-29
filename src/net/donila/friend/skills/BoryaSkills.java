@@ -1,0 +1,19 @@
+package net.donila.friend.skills;
+
+/** Дополнительные навыки ветки «Боря». */
+public final class BoryaSkills {
+    public static final String ФОНАРИК = "фонарик";
+    public static final String ГРЯДКА = "грядка";
+    public static final String ЗВЕРИ = "звери";
+    public static final String УДАЧА = "удача";
+    public static final String СИЛА = "сила";
+    public static final String БЫСТРО = "быстро";
+    public static final String ДОЛГОЖИТЕЛЬ = "долгожитель";
+
+    private BoryaSkills() {
+    }
+
+    public static boolean есть(String id) {
+        return OpenSkills.открыт("borya", id);
+    }
+}

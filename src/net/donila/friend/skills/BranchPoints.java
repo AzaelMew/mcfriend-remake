@@ -1,0 +1,69 @@
+package net.donila.friend.skills;
+
+import net.donila.friend.McFriend;
+
+/**
+ * Свои очки для веток «Садовничество», «Животноводство» и «Дружба».
+ *
+ * <p>Раньше эти ветки покупались за общие очки Бори: одно и то же очко
+ * можно было потратить сразу в четырёх деревьях. Теперь у каждой ветки
+ * отдельный кошелёк, и очки приходят только от её собственных дел:
+ * грядки, звери и цветы/время рядом с игроком.
+ */
+public final class BranchPoints {
+    private BranchPoints() {
+    }
+
+    public static boolean своя(String ветка) {
+        return "garden".equals(ветка) || "herd".equals(ветка) || "friend".equals(ветка);
+    }
+
+    public static int очки(String ветка) {
+        WorldSkills п = WorldSkills.get();
+        return switch (ветка) {
+            case "garden" -> Math.max(0, п.очкиСада);
+            case "herd" -> Math.max(0, п.очкиСтада);
+            case "friend" -> Math.max(0, п.очкиДружбы);
+            default -> 0;
+        };
+    }
+
+    public static void заработать(String ветка, int сколько) {
+        if (сколько <= 0 || !BranchPoints.своя(ветка)) {
+            return;
+        }
+        WorldSkills п = WorldSkills.get();
+        switch (ветка) {
+            case "garden" -> п.очкиСада += сколько;
+            case "herd" -> п.очкиСтада += сколько;
+            case "friend" -> п.очкиДружбы += сколько;
+            default -> {
+                return;
+            }
+        }
+        п.изменено();
+    }
+
+    public static boolean доступен(String ветка, String id) {
+        return BranchPoints.своя(ветка) && !OpenSkills.открыт(ветка, id);
+    }
+
+    public static synchronized boolean взять(String ветка, String id) {
+        if (!BranchPoints.доступен(ветка, id) || BranchPoints.очки(ветка) <= 0) {
+            return false;
+        }
+        WorldSkills п = WorldSkills.get();
+        switch (ветка) {
+            case "garden" -> --п.очкиСада;
+            case "herd" -> --п.очкиСтада;
+            case "friend" -> --п.очкиДружбы;
+            default -> {
+                return false;
+            }
+        }
+        OpenSkills.открыть(ветка, id);
+        п.изменено();
+        McFriend.LOGGER.info("Боря: прокачка {}.{} взята за очко этой ветки", ветка, id);
+        return true;
+    }
+}

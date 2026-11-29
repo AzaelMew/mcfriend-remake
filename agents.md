@@ -68,3 +68,24 @@ bash make_source_zip.sh               # архив исходников
 Версия поднимается в `build.gradle`, `assets/fabric.mod.json`, `neoforge/build.gradle`,
 `forge/build.gradle` (`${version}` подставляется в mods.toml), плюс скрипты
 `prepare_publish.sh`, `make_release.sh`. GitHub-релиз создаётся через `gh release create`.
+
+## Git
+
+- Репозиторий инициализирован в корне проекта, ветка `master`.
+- Remote: `origin` → `https://github.com/Serj-Kir/mcfriend-remake.git` (публичный).
+- Авторизация: `gh auth status` (токен в keyring). Если `git push` просит логин —
+  повторить; `gh` авторизацию обновляет сам.
+- Типовой цикл:
+  ```bash
+  git add -A
+  git commit -m "короткое описание"
+  git push origin master
+  ```
+- Проверять перед пушем: `git status -sb` (должно быть `master...origin/master`).
+- `.gitignore` исключает `build/`, `.gradle/`, логи, ZIP-ы; бинарные JAR в
+  `publish/` и `release/` при необходимости коммитятся как артефакты релиза.
+- Теги релизов: `v1.1.0`, `v1.2.0`. Создавать через `gh release create <тег>
+  --title "Боря X" --notes-file <changelog> <ассеты...>`; обновлять ассеты через
+  `gh release upload <тег> ... --clobber`.
+- Папка `../mcfriend-arclight/` (серверный мод для Arclight) **намеренно вне git** —
+  не добавлять её в репозиторий.

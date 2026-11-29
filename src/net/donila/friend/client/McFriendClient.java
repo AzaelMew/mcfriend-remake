@@ -84,6 +84,18 @@ implements ClientModInitializer {
     private static KeyBinding lowGraphicsKey;
     private static KeyBinding revealSkillsKey;
 
+    public static void показатьНавыки(MinecraftClient client) {
+        FightProgress.показать(java.util.List.of(1, 2, 3, 4, 5), java.util.List.of("м1", "м2", "м3", "м4", "м5", "б1", "б2", "б3", "б4", "лук", "арбалет", "меткость", "скелеты", "крипер", "размах", "щит", "прыжок"));
+        MineProgress.показать(java.util.List.of(1, 2, 3, 4, 5), java.util.List.of("к1", "к2", "к3", "к4", "к5", "сам", "удача1", "удача2", "удача3", "удача4", "находки"));
+        for (String ветка : new String[]{"borya", "garden", "herd", "friend"}) {
+            SkillTiers.показать(ветка, 5);
+        }
+        System.out.println("[Боря] Все ветки навыков показаны");
+        if (client.player != null) {
+            client.player.sendMessage((Text)Text.literal("Все ветки навыков показаны (/показать_навыки)"), false);
+        }
+    }
+
     public void onInitializeClient() {
         EntityRendererRegistry.register(ModEntities.FRIEND, FriendRenderer::new);
         EntityRendererRegistry.register(ModEntities.WALKER, WalkerRenderer::new);
@@ -140,16 +152,15 @@ implements ClientModInitializer {
             client.options.sprintKey.setPressed(false);
             client.options.jumpKey.setPressed(false);
         });
+        net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((команды, среда) ->
+            команды.register(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("показать_навыки")
+                .executes(с -> {
+                    McFriendClient.показатьНавыки(net.minecraft.client.MinecraftClient.getInstance());
+                    return 1;
+                })));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (revealSkillsKey != null && revealSkillsKey.wasPressed()) {
-                FightProgress.показать(java.util.List.of(1, 2, 3, 4, 5), java.util.List.of("м1", "м2", "м3", "м4", "м5", "б1", "б2", "б3", "б4", "лук", "арбалет", "меткость", "скелеты", "крипер", "размах", "щит", "прыжок"));
-                MineProgress.показать(java.util.List.of(1, 2, 3, 4, 5), java.util.List.of("к1", "к2", "к3", "к4", "к5", "сам", "удача1", "удача2", "удача3", "удача4", "находки"));
-                for (String ветка : new String[]{"borya", "garden", "herd", "friend"}) {
-                    SkillTiers.показать(ветка, 5);
-                }
-                if (client.player != null) {
-                    client.player.sendMessage((Text)Text.literal("Все ветки навыков показаны"), false);
-                }
+                McFriendClient.показатьНавыки(client);
             }
             if (lowGraphicsKey != null && lowGraphicsKey.wasPressed()) {
                 Settings s = Settings.get();

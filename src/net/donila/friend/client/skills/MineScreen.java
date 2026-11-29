@@ -606,7 +606,7 @@ extends Screen {
         }
         ArrayList<Узел> кто = new ArrayList<Узел>();
         for (Узел n : УЗЛЫ) {
-            if (this.показУзлы.contains(n.id()) || !MineScreen.доступен(n) || !(с > 0 ? n.ст() == с + 1 : !this.заСтенкой(n.ст()))) continue;
+            if (this.показУзлы.contains(n.id())) continue;
             кто.add(n);
         }
         if (с > 0) {

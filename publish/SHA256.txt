@@ -1,3 +1,3 @@
 c8af0e313692f9bc6350fd620e45d21cbd0ef55e13d06d1d7b3e4db169a4f47d  mcfriend-1.2.0-1.21.1-fabric.jar
-56eb552bdd6f5ad033621a6fc3bb2c1dafb9ad7d6f418383e7ee83ab0fb7f501  mcfriend-1.2.0-1.21.1-forge.jar
-0f021dc3f33714aa80b70896451bac49712f9f6f87e24f9a4d7fe676a070042a  mcfriend-1.2.0-1.21.1-neoforge.jar
+1f2b745c9421542925a15bd54ebf2ff7537eb6ffac018a61b5b63259a334d891  mcfriend-1.2.0-1.21.1-forge.jar
+ff8ef0620ac3f64559c8c42301710df4ef92b66dac2e6a404be26d2b5a0f4b7d  mcfriend-1.2.0-1.21.1-neoforge.jar

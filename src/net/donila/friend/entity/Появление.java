@@ -98,21 +98,46 @@ extends PersistentState {
     }
 
     private static void вошёл(ServerPlayerEntity игрок, MinecraftServer сервер) {
-        BoryaEntity боря;
         ЗАГРУЖЕНЫ.remove(игрок.getUuid());
-        if (System.getProperty("fabric-api.gametest") != null) {
+        if (System.getProperty("fabric-api.gametest") != null || игрок.isSpectator()) {
             return;
         }
-        ServerWorld мир = сервер.getOverworld();
-        Появление память = (Появление)мир.getPersistentStateManager().getOrCreate(FACTORY, ИМЯ);
-        if (память.решено) {
+        ServerWorld мир = игрок.getServerWorld();
+        if (Уход.ушёл((World)мир)) {
             return;
         }
-        память.решено = true;
-        память.markDirty();
-        if (мир.getTime() < 1200L && игрок.getServerWorld() == мир && (боря = Появление.появиться(игрок)) != null) {
+        // В мультиплеере у каждого игрока свой Боря. Если его ещё нет —
+        // подхватываем ничейного Борю рядом или создаём нового.
+        for (BoryaEntity боря : мир.getEntitiesByType(ModEntities.BORYA, б -> б.isAlive() && б.хозяин() == null && б.squaredDistanceTo((Entity)игрок) <= 4096.0)) {
+            боря.хозяин(игрок.getUuid());
+            Появление.назвать(боря, игрок);
+            боря.поздороваться(true);
+            return;
+        }
+        boolean свой = мир.getEntitiesByType(ModEntities.BORYA, б -> б.isAlive() && игрок.getUuid().equals(б.хозяин())).stream().findAny().isPresent();
+        if (свой) {
+            return;
+        }
+        BoryaEntity боря = Появление.появиться(игрок);
+        if (боря != null) {
+            боря.хозяин(игрок.getUuid());
+            Появление.назвать(боря, игрок);
             боря.поздороваться(true);
         }
+    }
+
+    static void назвать(BoryaEntity боря, ServerPlayerEntity игрок) {
+        net.minecraft.util.Formatting[] цвета = new net.minecraft.util.Formatting[]{
+            net.minecraft.util.Formatting.GOLD, net.minecraft.util.Formatting.YELLOW,
+            net.minecraft.util.Formatting.GREEN, net.minecraft.util.Formatting.AQUA,
+            net.minecraft.util.Formatting.LIGHT_PURPLE, net.minecraft.util.Formatting.RED,
+            net.minecraft.util.Formatting.BLUE, net.minecraft.util.Formatting.DARK_GREEN};
+        net.minecraft.util.Formatting цвет = цвета[Math.abs(игрок.getUuid().hashCode()) % цвета.length];
+        net.minecraft.text.Text имя = net.minecraft.text.Text.literal("Боря · " + игрок.getName().getString())
+            .copy().withColor(цвет.getColorValue().intValue());
+        боря.setCustomName(имя);
+        боря.setCustomNameVisible(true);
+        McFriend.LOGGER.info("Боря: закреплён за {} ({})", игрок.getName().getString(), имя.getString());
     }
 
     public static BoryaEntity появиться(ServerPlayerEntity игрок) {

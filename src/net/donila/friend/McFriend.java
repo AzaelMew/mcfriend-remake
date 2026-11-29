@@ -5,6 +5,7 @@ package net.donila.friend;
 
 import java.util.Comparator;
 import net.donila.friend.debug.BoryaCommand;
+import net.donila.friend.debug.BugReport;
 import net.donila.friend.debug.BoxReport;
 import net.donila.friend.debug.ChiselMode;
 import net.donila.friend.debug.ChiselTest;
@@ -118,6 +119,7 @@ implements ModInitializer {
         VillagerInBed.register();
         SkillsCommand.register();
         BoryaCommand.register();
+        BugReport.register();
         Lines.load();
         ChatWithBorya.register();
         PayloadTypeRegistry.playS2C().register(PathReport.TYPE, PathReport.CODEC);

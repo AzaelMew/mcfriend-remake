@@ -599,7 +599,7 @@ implements Task {
         boolean рванёт;
         boolean bl = рванёт = м instanceof CreeperEntity && Enemies.шипит(м) && даль < 6.0;
         if (даль < 5.0 || даль > 16.0 || рванёт || !Снаряжение.умеетЛук(who) || !who.canSee((Entity)м) || Fight.наЛинии(who, м)) {
-            if (who.isUsingItem() && who.getActiveItem().isOf(Items.BOW)) {
+            if (who.isUsingItem() && (who.getActiveItem().isOf(Items.BOW) || who.getActiveItem().isOf(Items.CROSSBOW))) {
                 who.clearActiveItem();
             }
             who.снаряжение().убратьЛук(who, (Entity)м);
@@ -1072,6 +1072,15 @@ implements Task {
         ItemStack лук = who.getMainHandStack();
         PersistentProjectileEntity стрела = ProjectileUtil.createArrowProjectile((LivingEntity)who, (ItemStack)new ItemStack((ItemConvertible)Items.ARROW), (float)1.0f, (ItemStack)лук);
         стрела.pickupType = Снаряжение.бесконечный(лук) ? PersistentProjectileEntity.PickupPermission.CREATIVE_ONLY : PersistentProjectileEntity.PickupPermission.ALLOWED;
+        // Прокачка дальнего боя и навык меткости усиливают выстрел.
+        double бонус = (double)who.дальнийУровень() * 0.25;
+        if (net.donila.friend.skills.OpenSkills.открыт("fight", "меткость")) {
+            бонус += 1.0;
+        }
+        if (бонус > 0.0) {
+            стрела.setDamage(стрела.getDamage() + бонус);
+        }
+        who.засчитатьДальнийВыстрел();
         double кудаX = м.getX() - who.getX();
         double кудаZ = м.getZ() - who.getZ();
         double вдаль = Math.max(0.01, Math.hypot(кудаX, кудаZ));

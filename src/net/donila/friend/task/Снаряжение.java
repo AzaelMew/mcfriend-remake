@@ -138,8 +138,18 @@ public final class Снаряжение {
         return лукНаСтенде || OpenSkills.открыт("fight", "лук");
     }
 
+    private static boolean навыкАрбалета() {
+        return OpenSkills.открыт("fight", "арбалет");
+    }
+
+    private static boolean естьДальнееОружие() {
+        return Снаряжение.навыкЛука() || Снаряжение.навыкАрбалета();
+    }
+
     static boolean умеетЛук(BoryaEntity who) {
-        return Снаряжение.навыкЛука() && !Снаряжение.найти(who, Items.BOW, true).isEmpty() && !Снаряжение.найти(who, Items.ARROW, false).isEmpty();
+        boolean лук = Снаряжение.навыкЛука() && !Снаряжение.найти(who, Items.BOW, true).isEmpty();
+        boolean арбалет = Снаряжение.навыкАрбалета() && !Снаряжение.найти(who, Items.CROSSBOW, true).isEmpty();
+        return (лук || арбалет) && !Снаряжение.найти(who, Items.ARROW, false).isEmpty();
     }
 
     private static boolean навыкЩита() {
@@ -205,10 +215,16 @@ public final class Снаряжение {
     }
 
     static ItemStack лучшийЛук(BoryaEntity who) {
-        ItemStack лучший = who.getMainHandStack().isOf(Items.BOW) ? who.getMainHandStack() : ItemStack.EMPTY;
+        boolean вРуке = who.getMainHandStack().isOf(Items.BOW) || who.getMainHandStack().isOf(Items.CROSSBOW);
+        ItemStack лучший = вРуке ? who.getMainHandStack() : ItemStack.EMPTY;
         for (int i = 0; i < who.bag().size(); ++i) {
             ItemStack s = who.bag().getStack(i);
-            if (!s.isOf(Items.BOW) || !лучший.isEmpty() && Чары.уровень(s, (RegistryKey<Enchantment>)Enchantments.POWER) <= Чары.уровень(лучший, (RegistryKey<Enchantment>)Enchantments.POWER)) continue;
+            if (!s.isOf(Items.BOW) && !s.isOf(Items.CROSSBOW)) {
+                continue;
+            }
+            if (!лучший.isEmpty() && Чары.уровень(s, (RegistryKey<Enchantment>)Enchantments.POWER) <= Чары.уровень(лучший, (RegistryKey<Enchantment>)Enchantments.POWER)) {
+                continue;
+            }
             лучший = s;
         }
         return лучший;
@@ -232,7 +248,7 @@ public final class Снаряжение {
 
     void убратьЛук(BoryaEntity who, Entity цель) {
         ItemStack вРуке = who.getMainHandStack();
-        if (!вРуке.isOf(Items.BOW)) {
+        if (!вРуке.isOf(Items.BOW) && !вРуке.isOf(Items.CROSSBOW)) {
             return;
         }
         this.вернутьМеч(who, цель);
@@ -509,7 +525,7 @@ public final class Снаряжение {
         if (МешокБори.лопатаНеПоСилам(что)) {
             return;
         }
-        if (что.isOf(Items.BOW) || что.isOf(Items.ARROW) || что.isOf(Items.SHIELD)) {
+        if (что.isOf(Items.BOW) || что.isOf(Items.CROSSBOW) || что.isOf(Items.ARROW) || что.isOf(Items.SHIELD)) {
             this.подарокЛук(who, что, от);
             return;
         }

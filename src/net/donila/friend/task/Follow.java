@@ -930,6 +930,12 @@ implements Task {
         }
         this.nextLook = who.age + 10;
         this.player = who.getWorld().getClosestPlayer(who.getX(), who.getY(), who.getZ(), 64.0, entity -> EntityPredicates.EXCEPT_SPECTATOR.test(entity) && entity.isAlive());
+        if (who.хозяин() != null) {
+            PlayerEntity хозяин = who.getWorld().getPlayerByUuid(who.хозяин());
+            if (хозяин != null && !хозяин.isSpectator() && хозяин.isAlive() && хозяин.squaredDistanceTo(who) <= 4096.0) {
+                this.player = хозяин;
+            }
+        }
         if (this.player == null && !who.былРядом()) {
             this.player = who.getWorld().getClosestPlayer(who.getX(), who.getY(), who.getZ(), -1.0, entity -> EntityPredicates.EXCEPT_SPECTATOR.test(entity) && entity.isAlive());
         }

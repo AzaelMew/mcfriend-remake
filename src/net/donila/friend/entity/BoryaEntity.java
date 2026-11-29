@@ -449,6 +449,11 @@ Speaks {
     // Временная просьба обыскать данж рядом с игроком.
     private boolean лутатьДанж;
     private long лутатьДанжДо;
+    // Дальний бой прокачивается выстрелами из лука/арбалета.
+    private float дальнийОпыт;
+    private int дальнийУровень;
+    // В мультиплеере у каждого игрока свой Боря.
+    private UUID хозяин;
 
     public BoryaEntity(EntityType<? extends BoryaEntity> type, World level) {
         super(type, level);
@@ -521,6 +526,37 @@ Speaks {
     protected void pushAway(Entity entity) {
         if (!this.тесно()) {
             super.pushAway(entity);
+        }
+    }
+
+    public UUID хозяин() {
+        return this.хозяин;
+    }
+
+    public void хозяин(UUID кто) {
+        this.хозяин = кто;
+    }
+
+    public boolean мой(PlayerEntity игрок) {
+        return игрок != null && (this.хозяин == null || this.хозяин.equals(игрок.getUuid()));
+    }
+
+    public int дальнийУровень() {
+        return this.дальнийУровень;
+    }
+
+    public float дальнийОпыт() {
+        return this.дальнийОпыт;
+    }
+
+    public void засчитатьДальнийВыстрел() {
+        this.дальнийОпыт += 1.0f;
+        if (this.дальнийОпыт >= 20.0f) {
+            this.дальнийОпыт = 0.0f;
+            if (this.дальнийУровень < 10) {
+                ++this.дальнийУровень;
+                McFriend.LOGGER.info("Боря: дальний бой повысился до {}", this.дальнийУровень);
+            }
         }
     }
 
@@ -3351,6 +3387,9 @@ Speaks {
         this.обида = nbt.getFloat("Обида");
         this.уважение = nbt.contains("Уважение") ? nbt.getFloat("Уважение") : 5.0f;
         this.доверие = nbt.contains("Доверие") ? nbt.getFloat("Доверие") : 5.0f;
+        this.дальнийОпыт = nbt.getFloat("ДальнийОпыт");
+        this.дальнийУровень = nbt.getInt("ДальнийУровень");
+        this.хозяин = nbt.containsUuid("Хозяин") ? nbt.getUuid("Хозяин") : null;
         int проводы = nbt.getInt("Проводы");
         this.проводить = проводы >= 0 && проводы < Проводить.values().length ? Проводить.values()[проводы] : Проводить.НЕТ;
         this.отказалиПроводить = nbt.getBoolean("ПроводыОтказ");
@@ -3442,6 +3481,11 @@ Speaks {
         nbt.putFloat("Обида", this.обида);
         nbt.putFloat("Уважение", this.уважение);
         nbt.putFloat("Доверие", this.доверие);
+        nbt.putFloat("ДальнийОпыт", this.дальнийОпыт);
+        nbt.putInt("ДальнийУровень", this.дальнийУровень);
+        if (this.хозяин != null) {
+            nbt.putUuid("Хозяин", this.хозяин);
+        }
         if (this.найдиЕды != null) {
             nbt.putUuid("НайдиЕды", this.найдиЕды);
             nbt.putLong("НайдиЕдыС", this.найдиЕдыС);

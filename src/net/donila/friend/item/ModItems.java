@@ -67,6 +67,7 @@ public class ModItems {
     public static final Item CALL = (Item)Registry.register((Registry)Registries.ITEM, (Identifier)McFriend.id("call"), (new Call(new Item.Settings().maxCount(1))));
     public static final Item EXIT = (Item)Registry.register((Registry)Registries.ITEM, (Identifier)McFriend.id("exit"), (new Exit(new Item.Settings().maxCount(1))));
     public static final Item RECORDER = (Item)Registry.register((Registry)Registries.ITEM, (Identifier)McFriend.id("recorder"), (new Recorder(new Item.Settings().maxCount(1))));
+    public static final Item BORYA_EGG = (Item)Registry.register((Registry)Registries.ITEM, (Identifier)McFriend.id("borya_egg"), (new BoryaEggItem(new Item.Settings().maxCount(1))));
 
     public static void register() {
         ItemGroupEvents.modifyEntriesEvent(TOOLS).register(entries -> {
@@ -79,6 +80,7 @@ public class ModItems {
             entries.add((ItemConvertible)RECORDER);
             entries.add((ItemConvertible)STAMP);
             entries.add((ItemConvertible)FRAME);
+            entries.add((ItemConvertible)BORYA_EGG);
         });
     }
 

@@ -3,6 +3,8 @@
  */
 package net.donila.friend.entity;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -47,6 +49,9 @@ extends PersistentState {
     private static final boolean СТЕНД;
     private static final long НОВЫЙ_МИР = 1200L;
     private boolean решено;
+    // Постоянный учёт: игрок -> UUID его Бори. Не зависит от загрузки чанков.
+    private final Map<String, String> владельцы = new HashMap<String, String>();
+    private final Map<String, Long> ждалБорю = new HashMap<String, Long>();
     private static final Set<UUID> ЗАГРУЖЕНЫ;
 
     public static boolean первыеДни(World мир) {
@@ -59,11 +64,33 @@ extends PersistentState {
     private static Появление load(NbtCompound тег, RegistryWrapper.WrapperLookup реестры) {
         Появление память = new Появление();
         память.решено = тег.getBoolean("решено");
+        if (тег.contains("Хозяева")) {
+            NbtCompound карта = тег.getCompound("Хозяева");
+            for (String ключ : карта.getKeys()) {
+                память.владельцы.put(ключ, карта.getString(ключ));
+            }
+        }
+        if (тег.contains("ЖдалБорю")) {
+            NbtCompound карта = тег.getCompound("ЖдалБорю");
+            for (String ключ : карта.getKeys()) {
+                память.ждалБорю.put(ключ, Long.valueOf(карта.getLong(ключ)));
+            }
+        }
         return память;
     }
 
     public NbtCompound writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registryLookup) {
         nbt.putBoolean("решено", this.решено);
+        NbtCompound карта = new NbtCompound();
+        for (Map.Entry<String, String> e : this.владельцы.entrySet()) {
+            карта.putString(e.getKey(), e.getValue());
+        }
+        nbt.put("Хозяева", карта);
+        NbtCompound ждал = new NbtCompound();
+        for (Map.Entry<String, Long> e : this.ждалБорю.entrySet()) {
+            ждал.putLong(e.getKey(), e.getValue().longValue());
+        }
+        nbt.put("ЖдалБорю", ждал);
         return nbt;
     }
 
@@ -106,24 +133,72 @@ extends PersistentState {
         if (Уход.ушёл((World)мир)) {
             return;
         }
-        // В мультиплеере у каждого игрока свой Боря. Если его ещё нет —
-        // подхватываем ничейного Борю рядом или создаём нового.
+        Появление память = (Появление)мир.getPersistentStateManager().getOrCreate(FACTORY, ИМЯ);
+        String ключ = игрок.getUuid().toString();
+        String известный = память.владельцы.get(ключ);
+
+        // У игрока уже есть Боря — даже если его чанк сейчас не загружен.
+        // Раньше проверка смотрела только загруженные сущности и спавнила второго.
+        if (известный != null) {
+            for (BoryaEntity боря : мир.getEntitiesByType(ModEntities.BORYA, б -> б.isAlive())) {
+                if (!известный.equals(боря.getUuid().toString())) {
+                    continue;
+                }
+                боря.хозяин(игрок.getUuid());
+                Появление.назвать(боря, игрок);
+                боря.поздороваться(true);
+                память.ждалБорю.remove(ключ);
+                память.markDirty();
+                return;
+            }
+            // Боря исчез (погиб/не загрузился). Не спавним сразу — ждём 5 минут,
+            // чтобы не плодить копии при каждом реконнекте.
+            Long с = память.ждалБорю.get(ключ);
+            if (с == null) {
+                память.ждалБорю.put(ключ, Long.valueOf(мир.getTime()));
+                память.markDirty();
+                return;
+            }
+            if (мир.getTime() - с.longValue() < 6000L) {
+                return;
+            }
+            память.владельцы.remove(ключ);
+            память.ждалБорю.remove(ключ);
+            память.markDirty();
+        }
+
+        // Подхватываем ничейного Борю рядом, только если он ещё никому не принадлежит.
         for (BoryaEntity боря : мир.getEntitiesByType(ModEntities.BORYA, б -> б.isAlive() && б.хозяин() == null && б.squaredDistanceTo((Entity)игрок) <= 4096.0)) {
             боря.хозяин(игрок.getUuid());
+            память.владельцы.put(ключ, боря.getUuid().toString());
+            память.markDirty();
             Появление.назвать(боря, игрок);
             боря.поздороваться(true);
             return;
         }
-        boolean свой = мир.getEntitiesByType(ModEntities.BORYA, б -> б.isAlive() && игрок.getUuid().equals(б.хозяин())).stream().findAny().isPresent();
-        if (свой) {
+
+        if (мир.getEntitiesByType(ModEntities.BORYA, б -> б.isAlive() && игрок.getUuid().equals(б.хозяин())).stream().findAny().isPresent()) {
+            память.владельцы.put(ключ, мир.getEntitiesByType(ModEntities.BORYA, б -> б.isAlive() && игрок.getUuid().equals(б.хозяин())).stream().findFirst().get().getUuid().toString());
+            память.markDirty();
             return;
         }
-        BoryaEntity боря = Появление.появиться(игрок);
-        if (боря != null) {
-            боря.хозяин(игрок.getUuid());
-            Появление.назвать(боря, игрок);
-            боря.поздороваться(true);
+        // Вместо авто-спавна игрок получает яйцо и решает сам — нужен Боря или нет.
+        ItemStack яйцо = new ItemStack((ItemConvertible)net.donila.friend.item.ModItems.BORYA_EGG);
+        if (!игрок.getInventory().contains(яйцо)) {
+            игрок.getInventory().insertStack(яйцо);
+            игрок.sendMessage((net.minecraft.text.Text)net.minecraft.text.Text.literal("Боря: решишь позвать меня — используй яйцо Бори."), false);
+            McFriend.LOGGER.info("Боря: выдано яйцо игроку {}", игрок.getName().getString());
         }
+    }
+
+    public static void закрепить(BoryaEntity боря, ServerPlayerEntity игрок) {
+        боря.хозяин(игрок.getUuid());
+        ServerWorld мир = игрок.getServerWorld();
+        Появление память = (Появление)мир.getPersistentStateManager().getOrCreate(FACTORY, ИМЯ);
+        память.владельцы.put(игрок.getUuid().toString(), боря.getUuid().toString());
+        память.ждалБорю.remove(игрок.getUuid().toString());
+        память.markDirty();
+        Появление.назвать(боря, игрок);
     }
 
     static void назвать(BoryaEntity боря, ServerPlayerEntity игрок) {

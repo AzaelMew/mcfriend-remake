@@ -29,7 +29,7 @@ public final class TaskRegistry {
                 new BedCarry(), new Grumble(), new Tell(), new Hide(), new Wood(), new СамВШахту(),
                 new Afar(), new Разобрать(), new Разгрузка(), new РудаВСундук(), new ЗаСаженцами(),
                 new СажаетРощу(), new СаженцыВСундук(), new КопаетКамень(), new Блоки(),
-                new ДелаетВещи(), new Скука(), new HomeIdle(), new УВхода(), new NothingToDo()));
+                new ДелаетВещи(), new Скука(), new Оффлайн(), new HomeIdle(), new УВхода(), new NothingToDo()));
         for (Task нарисованное : Built.all()) {
             if (ВЫКЛЮЧЕНЫ.contains(нарисованное.name())) {
                 continue;

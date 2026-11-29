@@ -9,6 +9,8 @@ public final class BoryaSkills {
     public static final String СИЛА = "сила";
     public static final String БЫСТРО = "быстро";
     public static final String ДОЛГОЖИТЕЛЬ = "долгожитель";
+    public static final String РЫБАЛКА = "рыбалка";
+    public static final String ДОЗОР = "дозор";
 
     private BoryaSkills() {
     }

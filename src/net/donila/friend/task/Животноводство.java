@@ -5,6 +5,7 @@ import java.util.List;
 import net.donila.friend.McFriend;
 import net.donila.friend.entity.BoryaEntity;
 import net.donila.friend.skills.BranchPoints;
+import net.donila.friend.skills.BranchPerks;
 import net.donila.friend.skills.SkillTiers;
 import net.donila.friend.talk.Lines;
 import net.donila.friend.talk.Remark;
@@ -79,6 +80,9 @@ public final class Животноводство implements Task {
         // Прокачка «Животноводство»: с 3-й ступени Боря кормит сразу
         // несколько пар за один заход.
         int пар = 1 + Math.max(0, уровень() - 2);
+        if (BranchPerks.есть("herd", "golden_carrot")) {
+            ++пар;
+        }
         boolean накормил = false;
         for (int i = 0; i < пар; ++i) {
             AnimalEntity[] пара = this.пара(звери);
@@ -105,6 +109,9 @@ public final class Животноводство implements Task {
         long пауза = Math.max(50L, 200L - (long)уровень() * 30L);
         int этап = SkillTiers.ступень("herd");
         пауза = (long)((double)пауза * (1.0 - 0.2 * (этап - 1)));
+        if (BranchPerks.есть("herd", "enchanted_golden_apple")) {
+            пауза = (long)((double)пауза * 0.8);
+        }
         this.следующая = мир.getTime() + пауза;
     }
 

@@ -14,6 +14,7 @@ import net.donila.friend.drop.Drops;
 import net.donila.friend.drop.Toss;
 import net.donila.friend.entity.BoryaEntity;
 import net.donila.friend.skills.BranchPoints;
+import net.donila.friend.skills.BranchPerks;
 import net.donila.friend.skills.SkillTiers;
 import net.donila.friend.talk.Lines;
 import net.donila.friend.talk.Remark;
@@ -56,6 +57,9 @@ public final class Цветы {
         int ур = Math.max(1, SkillTiers.ступень("friend"));
         long пауза = Math.max(300L, ПАУЗА - (long)(ур - 1) * 200L);
         if (net.donila.friend.skills.BoryaSkills.есть(net.donila.friend.skills.BoryaSkills.ПОДАРКИ)) {
+            пауза /= 2L;
+        }
+        if (BranchPerks.есть("friend", "heart_4")) {
             пауза /= 2L;
         }
         return пауза;
@@ -141,7 +145,7 @@ public final class Цветы {
             Remark.сказать(who, Lines.ОТНОШЕНИЯ_ПЛОХО, null);
             return;
         }
-        who.уважить(0.2f);
+        who.уважить(BranchPerks.есть("friend", "heart_5") ? 0.4f : 0.2f);
         Toss.take(who.bag(), взято.what(), взято.what().getCount());
         BranchPoints.заработать("friend", 1);
         long сейчас = who.getWorld().getTime();

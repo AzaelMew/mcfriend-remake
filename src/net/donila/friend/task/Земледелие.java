@@ -3,6 +3,7 @@ package net.donila.friend.task;
 import net.donila.friend.McFriend;
 import net.donila.friend.entity.BoryaEntity;
 import net.donila.friend.skills.BranchPoints;
+import net.donila.friend.skills.BranchPerks;
 import net.donila.friend.skills.SkillTiers;
 import net.donila.friend.talk.Lines;
 import net.donila.friend.talk.Remark;
@@ -108,7 +109,8 @@ public final class Земледелие implements Task {
                         // Прокачка «Садовничество»: с 4-й ступени Боря иногда
                         // сажает семечко, не расходуя его (удача Бори).
                         int ур = уровень();
-                        if (ур < 4 || мир.random.nextFloat() >= 0.15f * (ур - 3)) {
+                        boolean неТратит = BranchPerks.есть("garden", "netherite_hoe") && мир.random.nextFloat() < 0.25f;
+                        if (!неТратит && (ур < 4 || мир.random.nextFloat() >= 0.15f * (ур - 3))) {
                             who.bag().removeStack(слот, 1);
                         }
                         убрал = true;
@@ -127,6 +129,9 @@ public final class Земледелие implements Task {
         long пауза = Math.max(30L, 80L - (long)уровень() * 10L);
         int этап = SkillTiers.ступень("garden");
         пауза = (long)((double)пауза * (1.0 - 0.2 * (этап - 1)));
+        if (BranchPerks.есть("garden", "diamond_hoe")) {
+            пауза = (long)((double)пауза * 0.8);
+        }
         this.следующая = мир.getTime() + пауза;
     }
 

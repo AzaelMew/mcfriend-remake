@@ -62,6 +62,8 @@ public final class BranchPoints {
             }
         }
         OpenSkills.открыть(ветка, id);
+        // Покупка узла повышает этап ветки (всего три этапа).
+        SkillTiers.повысить(ветка);
         п.изменено();
         McFriend.LOGGER.info("Боря: прокачка {}.{} взята за очко этой ветки", ветка, id);
         return true;

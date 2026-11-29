@@ -5,7 +5,6 @@ import java.util.List;
 import net.donila.friend.McFriend;
 import net.donila.friend.entity.BoryaEntity;
 import net.donila.friend.skills.BranchPoints;
-import net.donila.friend.skills.BoryaSkills;
 import net.donila.friend.skills.SkillTiers;
 import net.donila.friend.talk.Lines;
 import net.donila.friend.talk.Remark;
@@ -104,9 +103,8 @@ public final class Животноводство implements Task {
         }
         Remark.сказать(who, Lines.ЖИВОТНОВОДСТВО, this);
         long пауза = Math.max(50L, 200L - (long)уровень() * 30L);
-        if (BoryaSkills.есть(BoryaSkills.ЗВЕРИ)) {
-            пауза = (long)((double)пауза * 0.6);
-        }
+        int этап = SkillTiers.ступень("herd");
+        пауза = (long)((double)пауза * (1.0 - 0.2 * (этап - 1)));
         this.следующая = мир.getTime() + пауза;
     }
 

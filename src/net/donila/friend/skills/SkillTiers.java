@@ -76,7 +76,7 @@ public final class SkillTiers {
         if (SkillTiers.своя(ветка)) {
             return;
         }
-        int ст = Math.max(1, Math.min(5, n));
+        int ст = Math.max(1, Math.min(3, n));
         SkillTiers.сохранить(ветка, ст);
         SkillTiers.показать(ветка, ст);
     }
@@ -86,7 +86,7 @@ public final class SkillTiers {
             return false;
         }
         int ст = SkillTiers.ступень(ветка);
-        if (ст >= 5) {
+        if (ст >= 3) {
             return false;
         }
         SkillTiers.сохранить(ветка, ст + 1);

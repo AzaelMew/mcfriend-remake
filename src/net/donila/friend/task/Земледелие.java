@@ -3,7 +3,6 @@ package net.donila.friend.task;
 import net.donila.friend.McFriend;
 import net.donila.friend.entity.BoryaEntity;
 import net.donila.friend.skills.BranchPoints;
-import net.donila.friend.skills.BoryaSkills;
 import net.donila.friend.skills.SkillTiers;
 import net.donila.friend.talk.Lines;
 import net.donila.friend.talk.Remark;
@@ -126,9 +125,8 @@ public final class Земледелие implements Task {
             McFriend.LOGGER.info("Боря: грядки — {} в {}", убрал ? "убрал урожай/посадил" : "ничего", цель.toShortString());
         }
         long пауза = Math.max(30L, 80L - (long)уровень() * 10L);
-        if (BoryaSkills.есть(BoryaSkills.ГРЯДКА)) {
-            пауза = (long)((double)пауза * 0.6);
-        }
+        int этап = SkillTiers.ступень("garden");
+        пауза = (long)((double)пауза * (1.0 - 0.2 * (этап - 1)));
         this.следующая = мир.getTime() + пауза;
     }
 

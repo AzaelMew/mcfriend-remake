@@ -31,12 +31,10 @@ public final class BoryaEggItem extends Item {
         }
         ServerPlayerEntity игрок = (ServerPlayerEntity)user;
 
-        // Повторное использование яйца не создаёт второго Борю.
-        for (BoryaEntity боря : world.getNonSpectatingEntities(BoryaEntity.class,
-                user.getBoundingBox().expand(64.0))) {
-            if (!игрок.getUuid().equals(боря.хозяин())) {
-                continue;
-            }
+        // Повторное использование яйца не создаёт второго Борю. Проверяем все
+        // измерения и сохранение мира: Боря мог остаться в верхнем мире, пока
+        // игрок в аду или Крае, и его чанк может быть не загружен.
+        if (Появление.ужеЕсть(игрок)) {
             игрок.sendMessage((Text)Text.literal("Боря уже с тобой."), false);
             return TypedActionResult.fail(egg);
         }

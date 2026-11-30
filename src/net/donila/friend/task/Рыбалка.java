@@ -42,12 +42,18 @@ public final class Рыбалка implements Task {
         if (!(world instanceof ServerWorld)) {
             return false;
         }
-        PlayerEntity ты = world.getClosestPlayer((Entity)who, 12.0);
-        BlockPos центр = ты != null && !ты.isSpectator() ? ты.getBlockPos() : who.getBlockPos();
+        PlayerEntity ты = Рыбалка.свой(who, 12.0);
+        BlockPos центр = ты != null ? ты.getBlockPos() : who.getBlockPos();
         if (ты == null && !who.уДома()) {
             return false;
         }
         return this.найтиВоду((ServerWorld)world, центр) != null;
+    }
+
+    /** Ближайший игрок, но только свой: чужому рыбу не отдаём. */
+    private static PlayerEntity свой(BoryaEntity who, double радиус) {
+        PlayerEntity ты = who.getWorld().getClosestPlayer((Entity)who, радиус);
+        return ты != null && !ты.isSpectator() && ты.isAlive() && who.мой(ты) ? ты : null;
     }
 
     private BlockPos найтиВоду(ServerWorld мир, BlockPos центр) {
@@ -66,7 +72,7 @@ public final class Рыбалка implements Task {
     @Override
     public void begin(BoryaEntity who) {
         ServerWorld мир = (ServerWorld)who.getWorld();
-        PlayerEntity ты = мир.getClosestPlayer((Entity)who, 12.0);
+        PlayerEntity ты = Рыбалка.свой(who, 12.0);
         this.вода = this.найтиВоду(мир, ты != null ? ты.getBlockPos() : who.getBlockPos());
         this.конец = who.age + 1000;
         this.поймал = 0;
@@ -90,8 +96,8 @@ public final class Рыбалка implements Task {
         }
         int сколько = net.donila.friend.skills.BoryaSkills.есть(net.donila.friend.skills.BoryaSkills.УЛОВ) ? 2 : 1;
         ItemStack рыба = new ItemStack((net.minecraft.item.ItemConvertible)(who.getRandom().nextBoolean() ? Items.COD : Items.SALMON), сколько);
-        PlayerEntity ты = who.getWorld().getClosestPlayer((Entity)who, 12.0);
-        if (ты != null && !ты.isSpectator()) {
+        PlayerEntity ты = Рыбалка.свой(who, 12.0);
+        if (ты != null) {
             Toss.подНоги(who, рыба, ты.getEyePos());
         } else {
             Toss.подНоги(who, рыба, who.getEyePos());

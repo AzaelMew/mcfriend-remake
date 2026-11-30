@@ -4,31 +4,32 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-FABRIC=build/libs/mcfriend-1.2.0.jar
-NEOFORGE=neoforge/build/libs/mcfriend-neoforge-1.2.0.jar
-FORGE=forge/build/libs/mcfriend-forge-1.2.0.jar
+VERSION=1.2.1
+FABRIC=build/libs/mcfriend-$VERSION.jar
+NEOFORGE=neoforge/build/libs/mcfriend-neoforge-$VERSION.jar
+FORGE=forge/build/libs/mcfriend-forge-$VERSION.jar
 
 for f in "$FABRIC" "$NEOFORGE" "$FORGE"; do
     if [[ ! -f "$f" ]]; then echo "[стоп] нет $f" >&2; exit 1; fi
 done
 
 rm -rf publish && mkdir -p publish/stage
-cp "$FABRIC"   publish/mcfriend-1.2.0-1.21.1-fabric.jar
-cp "$NEOFORGE" publish/mcfriend-1.2.0-1.21.1-neoforge.jar
-cp "$FORGE"    publish/mcfriend-1.2.0-1.21.1-forge.jar
+cp "$FABRIC"   publish/mcfriend-$VERSION-1.21.1-fabric.jar
+cp "$NEOFORGE" publish/mcfriend-$VERSION-1.21.1-neoforge.jar
+cp "$FORGE"    publish/mcfriend-$VERSION-1.21.1-forge.jar
 
 cd publish
-sha256sum mcfriend-1.2.0-1.21.1-*.jar > SHA256.txt
+sha256sum mcfriend-$VERSION-1.21.1-*.jar > SHA256.txt
 
 echo "=== проверка контрольных сумм ==="
 sha256sum -c SHA256.txt
 echo "=== проверка целостности ZIP ==="
-for j in mcfriend-1.2.0-1.21.1-*.jar; do
+for j in mcfriend-$VERSION-1.21.1-*.jar; do
     unzip -t "$j" > /dev/null && echo "$j: OK ($(unzip -l "$j" | grep -c '\.class') классов)"
 done
 
-cat > ЧИТАТЬ_ПЕРЕД_ПУБЛИКАЦИЕЙ.txt <<'EOF'
-Боря 1.0.0 — Minecraft 1.21.1.
+cat > ЧИТАТЬ_ПЕРЕД_ПУБЛИКАЦИЕЙ.txt <<EOF
+Боря $VERSION — Minecraft 1.21.1.
 
 В папке три JAR — по одному на загрузчик. Ставить только свой.
 SHA256.txt — хэши всех трёх файлов. Прикрепи его к посту отдельным файлом
@@ -40,14 +41,14 @@ EOF
 cp ../assets/LICENSE_mcfriend LICENSE.txt
 
 for loader in fabric neoforge forge; do
-    jar="mcfriend-1.2.0-1.21.1-${loader}.jar"
+    jar="mcfriend-$VERSION-1.21.1-${loader}.jar"
     d="stage/$loader"
     mkdir -p "$d"
     cp "$jar" "$d/"
-    grep "  mcfriend-1.2.0-1.21.1-${loader}.jar\$" SHA256.txt > "$d/SHA256.txt"
+    grep "  mcfriend-$VERSION-1.21.1-${loader}.jar\$" SHA256.txt > "$d/SHA256.txt"
     cp LICENSE.txt "$d/"
     cat > "$d/INSTALL.txt" <<EOF
-Боря 1.0.0 — загрузчик $loader, Minecraft 1.21.1, Java 21.
+Боря $VERSION — загрузчик $loader, Minecraft 1.21.1, Java 21.
 
 1. Положи $jar в папку mods.
 2. Убедись, что установлен $loader под 1.21.1.

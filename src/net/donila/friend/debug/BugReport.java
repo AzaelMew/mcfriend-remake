@@ -88,12 +88,20 @@ public final class BugReport {
         return out.length() == 0 ? "(Боря не найден)" : out.toString();
     }
 
+    /** Версия из fabric.mod.json, чтобы отчёт не врал после каждого релиза. */
+    private static String версия() {
+        return FabricLoader.getInstance().getModContainer("mcfriend")
+            .map(контейнер -> контейнер.getMetadata().getVersion().getFriendlyString())
+            .orElse("неизвестно");
+    }
+
     private static int создать(ServerCommandSource источник, String текст) {
         Path gameDir = FabricLoader.getInstance().getGameDir();
+        String версия = BugReport.версия();
         StringBuilder body = new StringBuilder();
         body.append("## Что не так\n\n").append(текст).append("\n\n");
         body.append("## Окружение\n\n")
-            .append("- Мод: Боря 1.2.0 (mcfriend)\n")
+            .append("- Мод: Боря ").append(версия).append(" (mcfriend)\n")
             .append("- Minecraft: 1.21.1, Java: ").append(System.getProperty("java.version")).append('\n')
             .append("- ОС: ").append(System.getProperty("os.name")).append(' ')
             .append(System.getProperty("os.version")).append('\n')
@@ -105,7 +113,7 @@ public final class BugReport {
         body.append("\nПроверь, нет ли в логе личных данных, перед отправкой.\n");
 
         String заголовок = текст.length() > 80 ? текст.substring(0, 80) + "…" : текст;
-        String url = РЕПО + "?title=" + кодировать("[Баг 1.2.0] " + заголовок) + "&body=" + кодировать(body.toString());
+        String url = РЕПО + "?title=" + кодировать("[Баг " + версия + "] " + заголовок) + "&body=" + кодировать(body.toString());
 
         try {
             Files.createDirectories(gameDir.resolve("config"));

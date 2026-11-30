@@ -48,8 +48,22 @@ public final class BranchPoints {
         return BranchPoints.своя(ветка) && !OpenSkills.открыт(ветка, id);
     }
 
+    /**
+     * Узел доступен, если не куплен и (когда указан) предыдущий узел ветки уже
+     * куплен. Раньше можно было купить пятый узел первым, а эффекты четвёртого
+     * и пятого узлов при этом всё равно применялись.
+     */
+    public static boolean доступен(String ветка, String id, String предыдущий) {
+        return BranchPoints.доступен(ветка, id)
+            && (предыдущий == null || OpenSkills.открыт(ветка, предыдущий));
+    }
+
     public static synchronized boolean взять(String ветка, String id) {
-        if (!BranchPoints.доступен(ветка, id) || BranchPoints.очки(ветка) <= 0) {
+        return BranchPoints.взять(ветка, id, null);
+    }
+
+    public static synchronized boolean взять(String ветка, String id, String предыдущий) {
+        if (!BranchPoints.доступен(ветка, id, предыдущий) || BranchPoints.очки(ветка) <= 0) {
             return false;
         }
         WorldSkills п = WorldSkills.get();

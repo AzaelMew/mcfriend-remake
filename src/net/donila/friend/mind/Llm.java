@@ -2,6 +2,7 @@ package net.donila.friend.mind;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -71,13 +72,22 @@ public final class Llm {
                     throw new IllegalStateException("HTTP " + ответ.statusCode() + ": " + обрезать(ответ.body(), 200));
                 }
                 JsonObject корень = GSON.fromJson(ответ.body(), JsonObject.class);
+                if (корень == null) {
+                    throw new IllegalStateException("пустой JSON в ответе модели");
+                }
                 JsonArray выборы = корень.getAsJsonArray("choices");
-                if (выборы == null || выборы.size() == 0) {
+                if (выборы == null || выборы.size() == 0 || !выборы.get(0).isJsonObject()) {
                     throw new IllegalStateException("пустой choices в ответе модели");
                 }
-                JsonObject текст = выборы.get(0).getAsJsonObject()
-                    .getAsJsonObject("message");
-                String ответМодели = текст.get("content").getAsString().trim();
+                JsonObject ответОбъект = выборы.get(0).getAsJsonObject().getAsJsonObject("message");
+                JsonElement содержание = ответОбъект == null ? null : ответОбъект.get("content");
+                // Некоторые модели отвечают null/пустым content (например, когда
+                // вернули только tool_calls) — это не повод падать с NPE.
+                String ответМодели = содержание == null || содержание.isJsonNull()
+                    ? "" : содержание.getAsString().trim();
+                if (ответМодели.isEmpty()) {
+                    throw new IllegalStateException("пустой content в ответе модели");
+                }
                 наОтвет.accept(ответМодели);
             } catch (Throwable e) {
                 McFriend.LOGGER.warn("Боря: AI-запрос не удался: {}", e.toString());

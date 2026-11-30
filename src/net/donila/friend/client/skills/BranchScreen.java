@@ -82,9 +82,9 @@ extends Screen {
     }
 
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && this.под != null && this.вид(this.под) == Branches.Вид.МОЖНО) {
+        if (button == 0 && this.под != null && this.вид(this.под) == Branches.Вид.МОЖНО && this.можно(this.под)) {
             boolean взято = BranchPoints.своя(this.ветка.id())
-                ? BranchPoints.взять(this.ветка.id(), this.под.id())
+                ? BranchPoints.взять(this.ветка.id(), this.под.id(), this.предок(this.под))
                 : BoryaProgress.взять(this.ветка.id(), this.под.id());
             if (взято) {
                 this.client.getSoundManager().play((SoundInstance)PositionedSoundInstance.master((RegistryEntry)SoundEvents.UI_BUTTON_CLICK, (float)1.0f));
@@ -349,6 +349,36 @@ extends Screen {
         return пред == null ? "" : пред.имя().toLowerCase(Locale.ROOT);
     }
 
+    /**
+     * Ветки сада/стада/дружбы покупаются по порядку. Исключение — старые
+     * сохранения, где из-за прежней ошибки уже куплен узел дальше: тогда
+     * недостающий узел разрешаем докупить, чтобы не запереть прогресс.
+     */
+    private String предок(Branches.Узел n) {
+        if (this.ужеДальше(n)) {
+            return null;
+        }
+        Branches.Узел пред = this.узел(n.ряд(), n.ст() - 1);
+        return пред == null ? null : пред.id();
+    }
+
+    private boolean ужеДальше(Branches.Узел n) {
+        for (Branches.Узел m : this.ветка.узлы()) {
+            if (m.ряд() == n.ряд() && m.ст() > n.ст()
+                && OpenSkills.открыт(this.ветка.id(), m.id())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean можно(Branches.Узел n) {
+        if (BranchPoints.своя(this.ветка.id())) {
+            return BranchPoints.доступен(this.ветка.id(), n.id(), this.предок(n));
+        }
+        return BoryaProgress.доступен(this.ветка.id(), n.id());
+    }
+
     private List<FightScreen.Строка> строки(Branches.Узел n) {
         FightScreen.Строка как;
         if (n.вид() == Branches.Вид.ПУСТО) {
@@ -356,7 +386,7 @@ extends Screen {
         }
         if (this.вид(n) == Branches.Вид.ЕСТЬ) {
             как = new FightScreen.Строка("Взято", 0x55FF55);
-        } else if (!BoryaProgress.доступен(n.id())) {
+        } else if (!this.можно(n)) {
             как = new FightScreen.Строка("Сначала: " + this.предыдущий(n), 0x8A8A8A);
         } else {
             как = new FightScreen.Строка("Можно взять — нужно очко", 0xFFAA00);

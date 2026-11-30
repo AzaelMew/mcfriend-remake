@@ -15,6 +15,7 @@ import net.donila.friend.entity.МирЗагружен;
 import net.donila.friend.item.КиркаХозяйки;
 import net.donila.friend.talk.Lines;
 import net.donila.friend.talk.Remark;
+import net.donila.friend.task.ДругойМир;
 import net.donila.friend.task.Spots;
 import net.donila.friend.task.Teleport;
 import net.donila.friend.task.Уход;
@@ -124,6 +125,48 @@ extends PersistentState {
         }
     }
 
+    /**
+     * Учёт хозяев должен быть общим для всех измерений, как и «Боря ушёл
+     * навсегда» в {@link Уход}. Раньше состояние бралось из мира, в котором
+     * игрок вошёл, поэтому реконнект в аду/Крае не видел Борю из верхнего мира
+     * и разрешал создать второго.
+     */
+    private static Появление память(MinecraftServer сервер) {
+        return (Появление)сервер.getOverworld().getPersistentStateManager().getOrCreate(FACTORY, ИМЯ);
+    }
+
+    /** Ищет Борю по UUID во всех измерениях: его чанк может быть загружен не там, где игрок. */
+    private static BoryaEntity найти(MinecraftServer сервер, String uuid) {
+        for (ServerWorld мир : сервер.getWorlds()) {
+            for (BoryaEntity боря : мир.getEntitiesByType(ModEntities.BORYA, б -> б.isAlive() && uuid.equals(б.getUuid().toString()))) {
+                return боря;
+            }
+        }
+        return null;
+    }
+
+    private static BoryaEntity найтиПоХозяину(MinecraftServer сервер, UUID хозяин) {
+        for (ServerWorld мир : сервер.getWorlds()) {
+            for (BoryaEntity боря : мир.getEntitiesByType(ModEntities.BORYA, б -> б.isAlive() && хозяин.equals(б.хозяин()))) {
+                return боря;
+            }
+        }
+        return null;
+    }
+
+    /** Уже есть Боря — в любом измерении или в сохранении мира. Нужно яйцу, чтобы не спавнить копию. */
+    public static boolean ужеЕсть(ServerPlayerEntity игрок) {
+        MinecraftServer сервер = игрок.getServer();
+        if (сервер == null) {
+            return false;
+        }
+        Появление память = Появление.память(сервер);
+        if (память.владельцы.containsKey(игрок.getUuid().toString())) {
+            return true;
+        }
+        return Появление.найтиПоХозяину(сервер, игрок.getUuid()) != null;
+    }
+
     private static void вошёл(ServerPlayerEntity игрок, MinecraftServer сервер) {
         ЗАГРУЖЕНЫ.remove(игрок.getUuid());
         if (System.getProperty("fabric-api.gametest") != null || игрок.isSpectator()) {
@@ -133,20 +176,20 @@ extends PersistentState {
         if (Уход.ушёл((World)мир)) {
             return;
         }
-        Появление память = (Появление)мир.getPersistentStateManager().getOrCreate(FACTORY, ИМЯ);
+        Появление память = Появление.память(сервер);
         String ключ = игрок.getUuid().toString();
         String известный = память.владельцы.get(ключ);
 
         // У игрока уже есть Боря — даже если его чанк сейчас не загружен.
         // Раньше проверка смотрела только загруженные сущности и спавнила второго.
         if (известный != null) {
-            for (BoryaEntity боря : мир.getEntitiesByType(ModEntities.BORYA, б -> б.isAlive())) {
-                if (!известный.equals(боря.getUuid().toString())) {
-                    continue;
-                }
+            BoryaEntity боря = Появление.найти(сервер, известный);
+            if (боря != null) {
                 боря.хозяин(игрок.getUuid());
                 Появление.назвать(боря, игрок);
-                боря.поздороваться(true);
+                if (боря.getWorld() == мир) {
+                    боря.поздороваться(true);
+                }
                 память.ждалБорю.remove(ключ);
                 память.markDirty();
                 return;
@@ -155,11 +198,11 @@ extends PersistentState {
             // чтобы не плодить копии при каждом реконнекте.
             Long с = память.ждалБорю.get(ключ);
             if (с == null) {
-                память.ждалБорю.put(ключ, Long.valueOf(мир.getTime()));
+                память.ждалБорю.put(ключ, Long.valueOf(сервер.getOverworld().getTime()));
                 память.markDirty();
                 return;
             }
-            if (мир.getTime() - с.longValue() < 6000L) {
+            if (сервер.getOverworld().getTime() - с.longValue() < 6000L) {
                 return;
             }
             память.владельцы.remove(ключ);
@@ -171,17 +214,29 @@ extends PersistentState {
         for (BoryaEntity боря : мир.getEntitiesByType(ModEntities.BORYA, б -> б.isAlive() && б.хозяин() == null && б.squaredDistanceTo((Entity)игрок) <= 4096.0)) {
             боря.хозяин(игрок.getUuid());
             память.владельцы.put(ключ, боря.getUuid().toString());
+            память.ждалБорю.remove(ключ);
             память.markDirty();
             Появление.назвать(боря, игрок);
             боря.поздороваться(true);
             return;
         }
 
-        if (мир.getEntitiesByType(ModEntities.BORYA, б -> б.isAlive() && игрок.getUuid().equals(б.хозяин())).stream().findAny().isPresent()) {
-            память.владельцы.put(ключ, мир.getEntitiesByType(ModEntities.BORYA, б -> б.isAlive() && игрок.getUuid().equals(б.хозяин())).stream().findFirst().get().getUuid().toString());
+        // Старое сохранение без записи хозяина: ищем своего Борю во всех мирах.
+        BoryaEntity свой = Появление.найтиПоХозяину(сервер, игрок.getUuid());
+        if (свой != null) {
+            память.владельцы.put(ключ, свой.getUuid().toString());
+            память.ждалБорю.remove(ключ);
             память.markDirty();
             return;
         }
+
+        // В аду и Крае Боря не живёт (см. BoryaEntity#canTeleportBetween).
+        // Не выдаём там яйцо: иначе копия появится, пока настоящий Боря ждёт
+        // в незагруженном чанке верхнего мира.
+        if (!ДругойМир.верхний((World)мир)) {
+            return;
+        }
+
         // Вместо авто-спавна игрок получает яйцо и решает сам — нужен Боря или нет.
         ItemStack яйцо = new ItemStack((ItemConvertible)net.donila.friend.item.ModItems.BORYA_EGG);
         if (!игрок.getInventory().contains(яйцо)) {
@@ -193,8 +248,7 @@ extends PersistentState {
 
     public static void закрепить(BoryaEntity боря, ServerPlayerEntity игрок) {
         боря.хозяин(игрок.getUuid());
-        ServerWorld мир = игрок.getServerWorld();
-        Появление память = (Появление)мир.getPersistentStateManager().getOrCreate(FACTORY, ИМЯ);
+        Появление память = Появление.память(игрок.getServer());
         память.владельцы.put(игрок.getUuid().toString(), боря.getUuid().toString());
         память.ждалБорю.remove(игрок.getUuid().toString());
         память.markDirty();

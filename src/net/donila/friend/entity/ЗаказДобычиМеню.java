@@ -51,6 +51,11 @@ public final class ЗаказДобычиМеню extends ScreenHandler {
         }
     }
 
+    public boolean естьОбразец() {
+        ItemStack s = this.образец.getStack(0);
+        return !s.isEmpty() && s.getItem() instanceof BlockItem;
+    }
+
     public String блок() {
         ItemStack s = this.образец.getStack(0);
         if (s.isEmpty() || !(s.getItem() instanceof BlockItem)) {

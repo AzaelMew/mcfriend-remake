@@ -92,12 +92,12 @@ def fixedGame = layout.buildDirectory.file('remapped/mcfriend-fixed.jar')
 tasks.register('remapGame', JavaExec) {
     classpath = configurations.tinyRemapper
     mainClass = 'net.fabricmc.tinyremapper.Main'
-    inputs.file file('tools/mcfriend-1.0.0-named.jar')
+    inputs.file file('tools/mcfriend-1.2.1-named.jar')
     inputs.file file('tools/yarn-to-mojang.tiny')
     outputs.file remappedGame
     doFirst { remappedGame.get().asFile.parentFile.mkdirs() }
     args = [
-        file('tools/mcfriend-1.0.0-named.jar').absolutePath,
+        file('tools/mcfriend-1.2.1-named.jar').absolutePath,
         remappedGame.get().asFile.absolutePath,
         file('tools/yarn-to-mojang.tiny').absolutePath,
         'named', 'mojang'

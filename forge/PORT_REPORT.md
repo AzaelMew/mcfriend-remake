@@ -19,11 +19,17 @@ net/fabricmc/**  — 44 шима Fabric API поверх Forge API
 ```
 
 Проверка: `unzip -l build/libs/mcfriend-forge-1.0.0.jar | grep -c '\.class'` → **838**.
+Текущая сборка 1.2.1: `mcfriend-forge-1.2.1.jar` → **849 классов**, `unzip -t` OK;
+в байткоде есть правка `FightScreen` (`removeIf` в `следующее()`).
 
 ## Механизм (по образцу `neoforge/`)
 
-1. `tools/mcfriend-1.0.0-named.jar` — уже скомпилированная Fabric-логика
-   (Yarn-имена, 747 классов).
+1. `tools/mcfriend-1.2.1-named.jar` — уже скомпилированная Fabric-логика
+   (Yarn-имена, 758 классов). Пересоздан из корневого
+   `build/libs/mcfriend-1.2.1.jar` ремапом intermediary → named
+   (Yarn 1.21.1+build.3), поэтому порты содержат актуальные правки 1.2.1.
+   Раньше здесь лежал `mcfriend-1.0.0-named.jar` (747 классов) — из-за этого
+   правки после 1.0.0 в порты не попадали.
 2. `tools/yarn-to-mojang-full.tiny` — FULL tiny-v2: Yarn → Mojang для
    **классов, полей и методов**. В оригинале NeoForge-агента мапились только
    классы, из-за чего в байткоде оставались `Identifier.of`, `getServerWorld`

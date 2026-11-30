@@ -544,6 +544,12 @@ extends Screen {
             if (кто.isEmpty()) {
                 return;
             }
+            // Иначе отперто() не добавит эти узлы в показУзлы, и следующее()
+            // пересоздаст отпир — анимация открытия будет идти вечно.
+            кто.removeIf(n -> !FightScreen.доступен(n) && !FightProgress.взят(n.id()));
+            if (кто.isEmpty()) {
+                return;
+            }
             кто.sort(Comparator.comparingInt(Узел::ст).thenComparingInt(Узел::ряд));
         }
         ArrayList<Ломается> ломаются = new ArrayList<Ломается>();

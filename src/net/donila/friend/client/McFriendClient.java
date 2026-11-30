@@ -101,6 +101,7 @@ implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.WALKER, WalkerRenderer::new);
         EntityRendererRegistry.register(ModEntities.BORYA, BoryaRenderer::new);
         HandledScreens.register(BoryaBag.ТИП, BoryaBagScreen::new);
+        HandledScreens.register(net.donila.friend.entity.ЗаказДобычиМеню.ТИП, ЗаказДобычиScreen::new);
         EntityRendererRegistry.register(Peepers.PEEPER, PeeperRenderer::new);
         if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
             toggleEyes = KeyBindingHelper.registerKeyBinding((KeyBinding)new KeyBinding("key.mcfriend.toggle_eyes", InputUtil.Type.KEYSYM, 295, "category.mcfriend"));

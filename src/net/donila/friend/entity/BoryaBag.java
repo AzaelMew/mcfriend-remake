@@ -16,6 +16,7 @@ import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.inventory.SimpleInventory;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.BlockItem;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.resource.featuretoggle.FeatureFlags;
@@ -27,6 +28,7 @@ import net.minecraft.screen.SimpleNamedScreenHandlerFactory;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 
@@ -48,20 +50,28 @@ extends ScreenHandler {
 
     public static void register() {
         AttackEntityCallback.EVENT.register((игрок, мир, рука, кто, попал) -> {
-            BoryaEntity боря;
-            block5: {
-                block4: {
-                    if (!(кто instanceof BoryaEntity)) break block4;
-                    боря = (BoryaEntity)кто;
-                    if (BoryaBag.можно(игрок)) break block5;
-                }
+            if (кто instanceof BoryaEntity && BoryaBag.можно(игрок) && !миромКлиент(мир)) {
+                BoryaBag.открыть(игрок, (BoryaEntity)кто);
+                return ActionResult.SUCCESS;
+            }
+            return ActionResult.PASS;
+        });
+        // Shift + ПКМ по Боре — окно заказа добычи (обычный ПКМ — диалог/ followers).
+        UseEntityCallback.EVENT.register((игрок, мир, рука, кто, удар) -> {
+            if (!(кто instanceof BoryaEntity) || !игрок.isSneaking() || игрок.isSpectator()) {
                 return ActionResult.PASS;
             }
-            if (!мир.isClient) {
-                BoryaBag.открыть(игрок, боря);
+            if (!миромКлиент(мир)) {
+                игрок.openHandledScreen(new net.minecraft.screen.SimpleNamedScreenHandlerFactory(
+                    (id, твой, игрок2) -> new ЗаказДобычиМеню(id, твой, (BoryaEntity)кто),
+                    Text.literal("Заказ добычи Боре")));
             }
             return ActionResult.SUCCESS;
         });
+    }
+
+    private static boolean миромКлиент(net.minecraft.world.World мир) {
+        return мир.isClient;
     }
 
     public static boolean можно(PlayerEntity игрок) {

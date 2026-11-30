@@ -119,6 +119,7 @@ implements ModInitializer {
         VillagerInBed.register();
         SkillsCommand.register();
         BoryaCommand.register();
+        net.donila.friend.build.СтройкаКоманда.register();
         BugReport.register();
         Lines.load();
         ChatWithBorya.register();

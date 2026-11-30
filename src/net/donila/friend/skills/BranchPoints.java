@@ -15,7 +15,7 @@ public final class BranchPoints {
     }
 
     public static boolean своя(String ветка) {
-        return "garden".equals(ветка) || "herd".equals(ветка) || "friend".equals(ветка);
+        return "garden".equals(ветка) || "herd".equals(ветка) || "friend".equals(ветка) || "build".equals(ветка);
     }
 
     public static int очки(String ветка) {
@@ -24,6 +24,7 @@ public final class BranchPoints {
             case "garden" -> Math.max(0, п.очкиСада);
             case "herd" -> Math.max(0, п.очкиСтада);
             case "friend" -> Math.max(0, п.очкиДружбы);
+            case "build" -> Math.max(0, п.очкиСтройки);
             default -> 0;
         };
     }
@@ -37,6 +38,7 @@ public final class BranchPoints {
             case "garden" -> п.очкиСада += сколько;
             case "herd" -> п.очкиСтада += сколько;
             case "friend" -> п.очкиДружбы += сколько;
+            case "build" -> п.очкиСтройки += сколько;
             default -> {
                 return;
             }
@@ -71,6 +73,7 @@ public final class BranchPoints {
             case "garden" -> --п.очкиСада;
             case "herd" -> --п.очкиСтада;
             case "friend" -> --п.очкиДружбы;
+            case "build" -> --п.очкиСтройки;
             default -> {
                 return false;
             }

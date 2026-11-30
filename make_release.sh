@@ -19,17 +19,17 @@ pack() {
     rm -f "$zip"
     rm -rf "/tmp/opencode/release-$name"
     mkdir -p "/tmp/opencode/release-$name"
-    cp "$jar" "/tmp/opencode/release-$name/mcfriend-1.2.1.jar"
+    cp "$jar" "/tmp/opencode/release-$name/mcfriend-1.3.0.jar"
     cp README.md "/tmp/opencode/release-$name/README.md" 2>/dev/null || true
     cp LICENSE_mcfriend "/tmp/opencode/release-$name/LICENSE.txt" 2>/dev/null || cp assets/LICENSE_mcfriend "/tmp/opencode/release-$name/LICENSE.txt" 2>/dev/null || true
-    printf 'Мод Боря 1.2.1\nЗагрузчик: %s\nMinecraft: 1.21.1\n\nСтавить JAR в папку mods.\n' "$loader" > "/tmp/opencode/release-$name/INSTALL.txt"
+    printf 'Мод Боря 1.3.0\nЗагрузчик: %s\nMinecraft: 1.21.1\n\nСтавить JAR в папку mods.\n' "$loader" > "/tmp/opencode/release-$name/INSTALL.txt"
     (cd "/tmp/opencode/release-$name" && zip -q -r "$OLDPWD/$zip" .)
     echo "[OK] $zip <- $jar"
 }
 
-pack Fabric build/libs fabric-1.21.1 build/libs/mcfriend-1.2.1.jar
-pack NeoForge neoforge/build/libs neoforge-1.21.1 neoforge/build/libs/mcfriend-neoforge-1.2.1.jar
-pack Forge forge/build/libs forge-1.21.1 forge/build/libs/mcfriend-forge-1.2.1.jar
+pack Fabric build/libs fabric-1.21.1 build/libs/mcfriend-1.3.0.jar
+pack NeoForge neoforge/build/libs neoforge-1.21.1 neoforge/build/libs/mcfriend-neoforge-1.3.0.jar
+pack Forge forge/build/libs forge-1.21.1 forge/build/libs/mcfriend-forge-1.3.0.jar
 
 echo
 echo "Готово. Файлы в ./release/"

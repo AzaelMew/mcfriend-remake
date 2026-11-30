@@ -320,6 +320,7 @@ Speaks {
     private final ЗапасДерева запасДерева = new ЗапасДерева();
     private final ЗапасЖелеза запасЖелеза = new ЗапасЖелеза();
     private final Роща роща = new Роща();
+    private final net.donila.friend.build.Стройки стройки = new net.donila.friend.build.Стройки();
     private boolean дерётся;
     private boolean бросили;
     private int уровеньПоказанДо;
@@ -2060,6 +2061,10 @@ Speaks {
         return this.запасБлоков;
     }
 
+    public net.donila.friend.build.Стройки стройки() {
+        return this.стройки;
+    }
+
     public ЗапасДерева запасДерева() {
         return this.запасДерева;
     }
@@ -3401,6 +3406,7 @@ Speaks {
         this.замуровалКто = nbt.containsUuid("ЗамуровалКто") ? nbt.getUuid("ЗамуровалКто") : null;
         this.снаряжение.прочитать(nbt);
         this.запасБлоков.прочитать(nbt);
+        this.стройки.load(nbt);
         this.запасДерева.прочитать(nbt, this.getWorld().getTime());
         this.запасЖелеза.прочитать(nbt);
         this.роща.прочитать(nbt, this.getWorld().getTime());
@@ -3505,6 +3511,7 @@ Speaks {
         }
         this.снаряжение.сохранить(nbt);
         this.запасБлоков.сохранить(nbt);
+        this.стройки.save(nbt);
         this.запасДерева.сохранить(nbt);
         this.запасЖелеза.сохранить(nbt);
         this.роща.сохранить(nbt);

@@ -32,6 +32,7 @@ import net.donila.friend.entity.BoryaEntity;
 import net.donila.friend.entity.ModEntities;
 import net.donila.friend.face.Eyes;
 import net.donila.friend.skills.BoryaProgress;
+import net.donila.friend.skills.BranchPoints;
 import net.donila.friend.skills.FightProgress;
 import net.donila.friend.skills.MineProgress;
 import net.donila.friend.skills.OpenSkills;
@@ -647,11 +648,31 @@ extends Screen {
             if (иконка == null && значок.isEmpty()) {
                 значок = new ItemStack((net.minecraft.item.ItemConvertible)Items.BOOK);
             }
-            String имя = SkillsScreen.имяШага(ид, ст);
-            String что = SkillsScreen.описШага(в.id(), ид, ст, с);
+            String имя = "build".equals(в.id()) ? SkillsScreen.имяСтройки(ст) : SkillsScreen.имяШага(ид, ст);
+            String что = "build".equals(в.id()) ? SkillsScreen.описСтройки(ст) : SkillsScreen.описШага(в.id(), ид, ст, с);
             узлы.add(new Branches.Узел(ид, 0, ст, Branches.Вид.МОЖНО, значок, 0.0f, 0.0f, -11.0f, 13.0f, List.of(), true, Branches.Знак.НИЧЕГО, имя, что, иконка));
         }
         return new Branches.Ветка(в.id(), в.название(), McFriend.id("textures/gui/skills/branch_borya.png"), List.copyOf(узлы), List.of(в.название(), "Ступень 1", "Ступень 2", "Ступень 3"), Set.of());
+    }
+
+    private static String имяСтройки(int ст) {
+        return switch (ст) {
+            case 1 -> "Строитель";
+            case 2 -> "Скорость";
+            case 3 -> "Сам добывает";
+            case 4 -> "Склад";
+            default -> "Торговец";
+        };
+    }
+
+    private static String описСтройки(int ст) {
+        return switch (ст) {
+            case 1 -> "Боря берётся строить фармы, дома и торговые зоны. Очко даётся за каждую готовую постройку.";
+            case 2 -> "Боря ставит блоки вдвое быстрее.";
+            case 3 -> "Не хватает материалов — Боря добывает блоки и ищет их в ближних сундуках сам.";
+            case 4 -> "Боря ищет материалы в сундуках подальше от стройки.";
+            default -> "Готовая торговая зона обзаводится жителем.";
+        };
     }
 
     private static String имяШага(String ид, int ст) {
@@ -694,6 +715,7 @@ extends Screen {
             case "fight" -> FightProgress.уровень();
             case "mine" -> MineProgress.уровень();
             case "borya" -> BoryaProgress.заработано();
+            case "build" -> SkillTiers.ступень("build");
             default -> 0;
         };
     }
@@ -712,6 +734,7 @@ extends Screen {
             case "fight" -> FightProgress.очки();
             case "mine" -> MineProgress.очки();
             case "borya" -> BoryaProgress.очки();
+            case "build" -> BranchPoints.очки("build");
             default -> 0;
         };
     }

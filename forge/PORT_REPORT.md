@@ -24,7 +24,7 @@ net/fabricmc/**  — 44 шима Fabric API поверх Forge API
 
 ## Механизм (по образцу `neoforge/`)
 
-1. `tools/mcfriend-1.2.1-named.jar` — уже скомпилированная Fabric-логика
+1. `tools/mcfriend-1.3.0-named.jar` — уже скомпилированная Fabric-логика
    (Yarn-имена, 758 классов). Пересоздан из корневого
    `build/libs/mcfriend-1.2.1.jar` ремапом intermediary → named
    (Yarn 1.21.1+build.3), поэтому порты содержат актуальные правки 1.2.1.

@@ -11,7 +11,7 @@ import net.donila.friend.skills.OpenSkills;
 import net.donila.friend.skills.WorldSkills;
 
 public final class SkillTiers {
-    public static final String[] ВЕТКИ = new String[]{"borya", "mine", "herd", "garden", "fight", "friend"};
+    public static final String[] ВЕТКИ = new String[]{"borya", "mine", "herd", "garden", "fight", "friend", "build"};
     private static final Map<String, Integer> СТУПЕНЬ = new ConcurrentHashMap<String, Integer>();
     private static final Map<String, Integer> ПОКАЗАНО = new ConcurrentHashMap<String, Integer>();
 
@@ -37,6 +37,7 @@ public final class SkillTiers {
             case "garden" -> Math.max(1, п.ступеньСада);
             case "herd" -> Math.max(1, п.ступеньСтада);
             case "friend" -> Math.max(1, п.ступеньДружбы);
+            case "build" -> Math.max(1, п.ступеньСтройки);
             default -> 1;
         };
     }
@@ -47,6 +48,7 @@ public final class SkillTiers {
             case "garden" -> п.ступеньСада = n;
             case "herd" -> п.ступеньСтада = n;
             case "friend" -> п.ступеньДружбы = n;
+            case "build" -> п.ступеньСтройки = n;
             default -> {
                 return;
             }

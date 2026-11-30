@@ -383,20 +383,23 @@ extends Screen {
         this.родитель = родитель;
         List<Integer> с = FightProgress.показСтенки();
         List<String> у = FightProgress.показУзлы();
-        if (с == null || у == null) {
-            for (int i = 1; i <= 4; ++i) {
-                if (!FightScreen.стенкаОткрыта(i)) continue;
-                this.показСтенки.add(i);
-            }
-            for (Узел n : УЗЛЫ) {
-                if (!FightScreen.доступен(n)) continue;
-                this.показУзлы.add(n.id());
-            }
-            this.запомнитьПоказ();
-        } else {
+        // Восстанавливаем сохранённое, но не доверяем слепо: пустой/устаревший
+        // список показа не должен запирать уже открытые стены и доступные узлы.
+        if (с != null) {
             this.показСтенки.addAll(с);
+        }
+        if (у != null) {
             this.показУзлы.addAll(у);
         }
+        for (int i = 1; i <= 4; ++i) {
+            if (!FightScreen.стенкаОткрыта(i)) continue;
+            this.показСтенки.add(i);
+        }
+        for (Узел n : УЗЛЫ) {
+            if (!FightScreen.доступен(n) && !FightProgress.взят(n.id())) continue;
+            this.показУзлы.add(n.id());
+        }
+        this.запомнитьПоказ();
     }
 
     public void resize(MinecraftClient client, int width, int height) {
@@ -936,7 +939,7 @@ extends Screen {
         HashMap<Узел, double[]> мера = new HashMap<Узел, double[]>();
         for (Узел узел : УЗЛЫ) {
             double м2;
-            double d2 = d = 1.0;
+            double d2 = d = открыто ? 1.0 : (t - FightScreen.началоКружка(узел.ст(), узел.ряд())) / 600.0;
             м2 = d <= 0.0 ? 0.0 : (d >= 1.0 ? 1.0 : FightScreen.упруго(d, 1.25, 0.8));
             if (Math.abs(м2 - 1.0) < 0.005) {
                 м2 = 1.0;

@@ -9,17 +9,23 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.text.Text;
+import net.minecraft.client.gui.widget.TextFieldWidget;
 
 @Environment(value = EnvType.CLIENT)
 public final class ЗаказДобычиScreen extends HandledScreen<ЗаказДобычиМеню> {
     private static final int ШИРИНА = 176;
     private static final int ВЫСОТА = 190;
+    private TextFieldWidget число;
 
     public ЗаказДобычиScreen(ЗаказДобычиМеню меню, PlayerInventory твой, Text title) {
         super(меню, твой, title);
         this.backgroundWidth = ШИРИНА;
         this.backgroundHeight = ВЫСОТА;
         this.playerInventoryTitleY = ВЫСОТА - 94;
+        this.число = new TextFieldWidget(this.textRenderer, this.x + 8, this.y + 45, 60, 16, Text.literal("количество"));
+        this.число.setMaxLength(4);
+        this.число.setText("64");
+        this.addDrawableChild(this.число);
     }
 
     @Override
@@ -32,7 +38,7 @@ public final class ЗаказДобычиScreen extends HandledScreen<Заказ
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
         context.drawTextWithShadow(this.textRenderer, Text.literal("Блок-образец → Боря добудет 64 шт."), this.x + 8, this.y + 12, 0xFFFFFF);
-        context.drawTextWithShadow(this.textRenderer, Text.literal("Радиус 48, в мешок Бори"), this.x + 8, this.y + 26, 0xAAAAAA);
+        context.drawTextWithShadow(this.textRenderer, Text.literal("Кол-во (1-128), радиус 48, в мешок Бори"), this.x + 8, this.y + 26, 0xAAAAAA);
         this.drawMouseoverTooltip(context, mouseX, mouseY);
     }
 
@@ -40,10 +46,17 @@ public final class ЗаказДобычиScreen extends HandledScreen<Заказ
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         // Кнопки отправляются как пакет: сервер сам найдёт Борю по хозяину.
         int kx = this.x + 8;
-        int ky = this.y + 55;
+        int ky = this.y + 70;
         int kx2 = this.x + 92;
         if (mouseX >= kx && mouseX < kx + 72 && mouseY >= ky && mouseY < ky + 20) {
-            ClientPlayNetworking.send(new ЗаказДобычиПакет(this.handler.блок(), 64, false));
+            int n;
+        try {
+            n = Integer.parseInt(this.число.getText().trim());
+        }
+        catch (NumberFormatException fault) {
+            n = 64;
+        }
+        ClientPlayNetworking.send(new ЗаказДобычиПакет(this.handler.блок(), Math.max(1, Math.min(128, n)), false));
             this.close();
             return true;
         }

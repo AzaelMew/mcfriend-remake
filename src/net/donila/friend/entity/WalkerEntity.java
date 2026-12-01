@@ -4169,7 +4169,7 @@ extends PathAwareEntity {
 
     private void report() {
         World world;
-        if (++this.sinceReport < 10 || !((world = this.getWorld()) instanceof ServerWorld)) {
+        if (++this.sinceReport < 20 || !((world = this.getWorld()) instanceof ServerWorld)) {
             return;
         }
         ServerWorld server = (ServerWorld)world;

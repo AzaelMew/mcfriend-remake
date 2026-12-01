@@ -85,7 +85,9 @@ public final class Bubbles {
         if (игра.player == null || игра.world == null) {
             return;
         }
-        for (Entity рядом : игра.world.getEntities()) {
+        // Раньше перебирались ВСЕ загруженные сущности мира каждый клиентский
+        // тик. Достаточно тех, кто в радиусе слышимости вокруг игрока.
+        for (Entity рядом : игра.world.getOtherEntities(игра.player, игра.player.getBoundingBox().expand(32.0))) {
             if (!(рядом instanceof Speaks)) continue;
             Speaks говорит = (Speaks)рядом;
             if (рядом.squaredDistanceTo((Entity)игра.player) > 1024.0) continue;

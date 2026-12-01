@@ -22,7 +22,10 @@ import net.minecraft.util.math.Vec3d;
 /** Выполняет заказ игрока «добыть N блоков этого типа». */
 public final class ДобычаПоЗаказу implements Task {
     private static final int РАДИУС = 48;
-    private static final int СКАНИРОВАНИЕ_ЗА_ТИК = 20000;
+    // Бюджет скана за один проход (проход раз в 4 тика). 20k позиций давали
+    // заметный лаг-спайк, 8k — всё ещё тяжёлый тик. 1500 позиций укладываются
+    // в доли миллисекунды, а нужные блоки обычно находятся в первых сотнях.
+    private static final int СКАНИРОВАНИЕ_ЗА_ТИК = 1500;
     private Iterator<BlockPos> сканер;
     private final List<BlockPos> цели = new ArrayList<BlockPos>();
     private long следующая = -1L;

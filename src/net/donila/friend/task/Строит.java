@@ -24,6 +24,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import net.minecraft.world.chunk.WorldChunk;
 
 /** Боря строит фарму, дом или торговую зону из ресурсов, принесённых в сундук. */
 public final class Строит implements Task {
@@ -165,14 +166,15 @@ public final class Строит implements Task {
         Block блок = Строит.блокДля(item);
         if (блок != null) {
             BlockPos центр = who.getBlockPos();
+            Placed отметки = Placed.of(мир);
             for (int dx = -8; dx <= 8; ++dx) {
                 for (int dy = -4; dy <= 4; ++dy) {
                     for (int dz = -8; dz <= 8; ++dz) {
                         BlockPos где = центр.add(dx, dy, dz);
-                        if (!мир.isChunkLoaded(где.getX() >> 4, где.getZ() >> 4) || мир.isAir(где)) {
+                        if (!мир.isChunkLoaded(где.getX() >> 4, где.getZ() >> 4)) {
                             continue;
                         }
-                        if (мир.getBlockState(где).getBlock() != блок || Placed.of(мир).есть(где)) {
+                        if (мир.getBlockState(где).getBlock() != блок || отметки.есть(где)) {
                             continue;
                         }
                         who.swingHand(Hand.MAIN_HAND);
@@ -183,16 +185,37 @@ public final class Строит implements Task {
                 }
             }
         }
-        double даль = BuildSkills.склад() ? 24.0 : 12.0;
-        BlockPos центр = проект.место();
-        for (BlockPos где : BlockPos.iterate(центр.getX() - (int)даль, центр.getY() - 6, центр.getZ() - (int)даль, центр.getX() + (int)даль, центр.getY() + 6, центр.getZ() + (int)даль)) {
-            if (!мир.isChunkLoaded(где.getX() >> 4, где.getZ() >> 4)) {
-                continue;
-            }
-            Inventory ящик = Строит.сундук(мир, где);
-            if (ящик != null && Строит.потратить(ящик, item, 1)) {
-                Строит.вМешок(who, new ItemStack(item, 1));
-                return true;
+        int даль = BuildSkills.склад() ? 24 : 12;
+        return Строит.взятьИзСундуков(who, мир, проект.место(), даль, item);
+    }
+
+    /**
+     * Раньше здесь перебирались все 30 тысяч клеток вокруг стройки и на каждой
+     * звался Box.at (2-3 чтения блока). Теперь идём по готовому списку
+     * блок-сущностей загруженных кусков — их в разы меньше.
+     */
+    private static boolean взятьИзСундуков(BoryaEntity who, ServerWorld мир, BlockPos центр, int радиус, Item item) {
+        int кусков = (радиус >> 4) + 1;
+        int cx = центр.getX() >> 4;
+        int cz = центр.getZ() >> 4;
+        for (int x = cx - кусков; x <= cx + кусков; ++x) {
+            for (int z = cz - кусков; z <= cz + кусков; ++z) {
+                WorldChunk кусок = мир.getChunkManager().getWorldChunk(x, z, false);
+                if (кусок == null) {
+                    continue;
+                }
+                for (BlockPos где : кусок.getBlockEntities().keySet()) {
+                    if (Math.abs(где.getX() - центр.getX()) > радиус
+                        || Math.abs(где.getZ() - центр.getZ()) > радиус
+                        || Math.abs(где.getY() - центр.getY()) > 6) {
+                        continue;
+                    }
+                    Inventory ящик = Строит.сундук(мир, где);
+                    if (ящик != null && Строит.потратить(ящик, item, 1)) {
+                        Строит.вМешок(who, new ItemStack(item, 1));
+                        return true;
+                    }
+                }
             }
         }
         return false;

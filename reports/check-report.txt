@@ -1,5 +1,5 @@
 === Проверка кода mcfriend ===
-Исходников: 420
+Исходников: 421
 
 === Паттерны после декомпиляции ===
 [инфо] raw ArrayList: 10
@@ -14,15 +14,14 @@
   src/net/donila/friend/okno/ОкноБориФигура.java:74: ArrayList числа = new ArrayList();
   src/net/donila/friend/task/Bunker.java:198: ArrayList выход = new ArrayList();
 [инфо] raw Iterator: 7
-  src/net/donila/friend/entity/ЗлыеВокругБори.java:84: Iterator iterator = порядок.iterator();
+  src/net/donila/friend/entity/ЗлыеВокругБори.java:90: Iterator iterator = порядок.iterator();
   src/net/donila/friend/move/Moves.java:450: Iterator iterator = blocked.iterator();
   src/net/donila/friend/task/Bunker.java:175: Iterator iterator = мир.getEntitiesByClass(MobEntity.class, new Box(где), кто -> кто.isAlive() && Enemies.злой(кто)).iterator();
   src/net/donila/friend/task/ЗлойВШахте.java:280: Iterator iterator = лучшая.iterator();
-  src/net/donila/friend/task/Лишнее.java:66: Iterator iterator = еда.iterator();
-  src/net/donila/friend/task/Поесть.java:1042: Iterator iterator = места.iterator();
+  src/net/donila/friend/task/Лишнее.java:67: Iterator iterator = еда.iterator();
+  src/net/donila/friend/task/Поесть.java:1047: Iterator iterator = места.iterator();
   src/net/donila/friend/wood/Trees.java:117: Iterator iterator = брёвна.iterator();
-[инфо] raw List: 16
-  src/net/donila/friend/client/BubbleHud.java:63: List строки = шрифт.wrapLines((StringVisitable)Text.literal((String)текст), 220);
+[инфо] raw List: 15
   src/net/donila/friend/client/Bubbles.java:62: List строки = шрифт.wrapLines((StringVisitable)Text.literal((String)текст), 140);
   src/net/donila/friend/client/okno/КамераБори.java:346: List слои = RenderLayer.getBlockLayers();
   src/net/donila/friend/client/okno/КамераБори.java:431: List слои = RenderLayer.getBlockLayers();
@@ -34,7 +33,8 @@
   src/net/donila/friend/mixin/MobTargetsBorya.java:49: List бори = this.mob.getWorld().getEntitiesByClass(BoryaEntity.class, this.getSearchBox(this.getFollowRange()), боря -> Foe.прячетсяЗа(боря) == null);
   src/net/donila/friend/task/Burrow.java:290: List злые = мир.getEntitiesByClass(MobEntity.class, new Box(где), кто -> кто.isAlive() && Enemies.злой(кто));
   src/net/donila/friend/task/Sights.java:303: List взяли = (List)по.get(i);
-  ... и ещё 4
+  src/net/donila/friend/task/Инструменты.java:301: for (List все : было.values()) {
+  ... и ещё 3
 [инфо] raw Optional: 3
   src/net/donila/friend/client/skills/SkillArt.java:50: Optional r = MinecraftClient.getInstance().getResourceManager().getResource(где);
   src/net/donila/friend/client/skills/SkillClip.java:91: Optional r = ресурсы.getResource(McFriend.id("skills/clip.json"));

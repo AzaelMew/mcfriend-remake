@@ -88,6 +88,8 @@ implements Task {
     private int шлюВ;
     private BlockPos сказалЗа;
     private long смотрелВ;
+    // Обход клеток и перебор свежих блоков дорогой: не чаще раза в 10 тиков.
+    private long проверялВ = -1L;
     private int поход = -1;
     private LongOpenHashSet карман;
     private BlockPos сломал;
@@ -147,8 +149,15 @@ implements Task {
         if (who.замуровал() != null || Замурован.держу(who, мир)) {
             return true;
         }
+        long сейчас = мир.getTime();
+        if (сейчас - this.проверялВ < 10L) {
+            // Результат «замурован» запоминается в самом Боре, поэтому здесь
+            // достаточно не повторять тяжёлый обход каждые 50 мс.
+            return false;
+        }
+        this.проверялВ = сейчас;
         List<BlockPos> свежие = Placed.of(мир).свежие(who.getBlockPos(), 32, this.смотрелВ);
-        this.смотрелВ = мир.getTime();
+        this.смотрелВ = сейчас;
         if (свежие.isEmpty()) {
             return false;
         }

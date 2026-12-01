@@ -8,6 +8,7 @@ import java.util.Iterator;
 import java.util.List;
 import net.donila.friend.box.Box;
 import net.donila.friend.box.Сортировка;
+import net.donila.friend.box.Сундуки;
 import net.donila.friend.drop.Toss;
 import net.donila.friend.entity.BoryaEntity;
 import net.donila.friend.entity.МешокБори;
@@ -163,13 +164,21 @@ public final class Лишнее {
         BlockPos лучший = null;
         double ближе = Double.MAX_VALUE;
         int лучшийСчёт = Integer.MAX_VALUE;
-        for (BlockPos p : BlockPos.iterate((int)(cx - 24), (int)(дом.низ() - 1), (int)(cz - 24), (int)(cx + 24), (int)(дом.верх() + 1), (int)(cz + 24))) {
+        // Раньше перебирались все клетки дома (десятки тысяч), и на каждой
+        // читался блок. Теперь — только блок-сущности загруженных кусков.
+        for (BlockPos p : Сундуки.вРядом(мир, cx, cz, 24, дом.низ() - 1, дом.верх() + 1)) {
             Inventory ящик;
             double d;
-            if (!мир.canSetBlock(p) || !(мир.getBlockState(p).getBlock() instanceof ChestBlock) || Box.trapped((World)мир, p) || !BoryaBed.вДоме(дом, p) || (d = who.squaredDistanceTo(Vec3d.ofCenter((Vec3i)p))) > даль * даль || (ящик = Box.at((World)мир, p)) == null || !Лишнее.местоЕсть(ящик, лишнее)) continue;
+            if (Box.trapped((World)мир, p) || !BoryaBed.вДоме(дом, p)
+                || (d = who.squaredDistanceTo(Vec3d.ofCenter(p))) > даль * даль
+                || (ящик = Box.at((World)мир, p)) == null || !Лишнее.местоЕсть(ящик, лишнее)) {
+                continue;
+            }
             int cat = Сортировка.категорияСундука(ящик);
             int счёт = cat == нужная ? 0 : (cat < 0 ? 1 : 2);
-            if (счёт > лучшийСчёт || счёт == лучшийСчёт && d >= ближе) continue;
+            if (счёт > лучшийСчёт || счёт == лучшийСчёт && d >= ближе) {
+                continue;
+            }
             лучший = p.toImmutable();
             ближе = d;
             лучшийСчёт = счёт;

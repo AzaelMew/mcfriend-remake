@@ -109,6 +109,11 @@ extends PersistentState {
     }
 
     public List<BlockPos> свежие(BlockPos центр, int радиус, long сЧего) {
+        // Список отсортирован по времени: если даже самый новый блок старше
+        // запрошенного момента, копировать и перебирать нечего.
+        if (this.свежиеГде.isEmpty() || this.свежиеКогда.getLong(this.свежиеКогда.size() - 1) < сЧего) {
+            return List.of();
+        }
         ArrayList<BlockPos> найдено = new ArrayList<BlockPos>();
         for (int i = 0; i < this.свежиеГде.size(); ++i) {
             BlockPos p;

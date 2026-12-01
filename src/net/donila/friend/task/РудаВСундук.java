@@ -126,11 +126,17 @@ implements Task {
         BlockPos лучший = null;
         int лучшийРод = Integer.MAX_VALUE;
         double ближе = 4096.0;
-        for (BlockPos p : BlockPos.iterate((int)(cx - 24), (int)(дом.низ() - 1), (int)(cz - 24), (int)(cx + 24), (int)(дом.верх() + 1), (int)(cz + 24))) {
+        for (BlockPos p : net.donila.friend.box.Сундуки.вРядом(мир, cx, cz, 24, дом.низ() - 1, дом.верх() + 1)) {
             int род;
             Inventory ящик;
             double d;
-            if (!мир.canSetBlock(p) || !(мир.getBlockState(p).getBlock() instanceof ChestBlock) || Box.trapped((World)мир, p) || !BoryaBed.вДоме(дом, p) || (d = who.squaredDistanceTo(Vec3d.ofCenter((Vec3i)p))) > 4096.0 || (ящик = Box.at((World)мир, p)) == null || !РудаВСундук.местоЕсть(ящик, руда) || (род = РудаВСундук.род(ящик, руда)) >= лучшийРод && (род != лучшийРод || !(d < ближе))) continue;
+            if (Box.trapped((World)мир, p) || !BoryaBed.вДоме(дом, p)
+                || (d = who.squaredDistanceTo(Vec3d.ofCenter((Vec3i)p))) > 4096.0
+                || (ящик = Box.at((World)мир, p)) == null
+                || !РудаВСундук.местоЕсть(ящик, руда)
+                || (род = РудаВСундук.род(ящик, руда)) >= лучшийРод && (род != лучшийРод || !(d < ближе))) {
+                continue;
+            }
             лучший = p.toImmutable();
             лучшийРод = род;
             ближе = d;

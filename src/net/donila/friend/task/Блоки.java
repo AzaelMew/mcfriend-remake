@@ -381,10 +381,15 @@ implements Task {
         int cz = MathHelper.floor((double)дом.z());
         BlockPos лучший = null;
         double ближе = Double.MAX_VALUE;
-        for (BlockPos p : BlockPos.iterate((int)(cx - 24), (int)(дом.низ() - 1), (int)(cz - 24), (int)(cx + 24), (int)(дом.верх() + 1), (int)(cz + 24))) {
+        for (BlockPos p : net.donila.friend.box.Сундуки.вРядом(мир, cx, cz, 24, дом.низ() - 1, дом.верх() + 1)) {
             Inventory ящик;
             double d;
-            if (!мир.canSetBlock(p) || !(мир.getBlockState(p).getBlock() instanceof ChestBlock) || Box.trapped((World)мир, p) || !BoryaBed.вДоме(дом, p) || (d = who.squaredDistanceTo(Vec3d.ofCenter((Vec3i)p))) >= ближе || (ящик = Box.at((World)мир, p)) == null || (положить ? !Блоки.местоЕсть(ящик) : !Box.has(ящик, МешокБори::блок))) continue;
+            if (Box.trapped((World)мир, p) || !BoryaBed.вДоме(дом, p)
+                || (d = who.squaredDistanceTo(Vec3d.ofCenter((Vec3i)p))) >= ближе
+                || (ящик = Box.at((World)мир, p)) == null
+                || (положить ? !Блоки.местоЕсть(ящик) : !Box.has(ящик, МешокБори::блок))) {
+                continue;
+            }
             лучший = p.toImmutable();
             ближе = d;
         }

@@ -3021,17 +3021,20 @@ implements Task {
         int cz = (int)Math.floor(дом.z());
         int видел = 0;
         int вне = 0;
-        for (BlockPos p : BlockPos.iterate((int)(cx - 24), (int)(дом.низ() - 1), (int)(cz - 24), (int)(cx + 24), (int)(дом.верх() + 1), (int)(cz + 24))) {
+        for (BlockPos p : net.donila.friend.box.Сундуки.вРядом(мир, cx, cz, 24, дом.низ() - 1, дом.верх() + 1)) {
             double d;
-            BlockState s = мир.getBlockState(p);
-            if (!(s.getBlock() instanceof ChestBlock) || net.donila.friend.box.Box.trapped((World)мир, p)) continue;
+            if (net.donila.friend.box.Box.trapped((World)мир, p)) {
+                continue;
+            }
             ++видел;
             if (!BoryaBed.вДоме(дом, p)) {
                 ++вне;
                 continue;
             }
             Inventory ящик = net.donila.friend.box.Box.at((World)мир, p);
-            if (ящик == null || !Wood.естьМесто(ящик, who.bag()) || !((d = p.getSquaredDistance((Vec3i)who.getBlockPos())) < ближе)) continue;
+            if (ящик == null || !Wood.естьМесто(ящик, who.bag()) || !((d = p.getSquaredDistance((Vec3i)who.getBlockPos())) < ближе)) {
+                continue;
+            }
             лучший = p.toImmutable();
             ближе = d;
         }

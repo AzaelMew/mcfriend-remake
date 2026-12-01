@@ -33,6 +33,10 @@ public final class BubbleHud {
     private static final int ФОН = Integer.MIN_VALUE;
     private static double поднята;
     private static long поднятаВ;
+    // Наклейка текста на экран считается каждый кадр, а сам текст меняется
+    // редко — запоминаем последнюю разбивку по строкам.
+    private static String последнийТекст = "";
+    private static List<OrderedText> последниеСтроки = List.of();
 
     private BubbleHud() {
     }
@@ -60,7 +64,14 @@ public final class BubbleHud {
         }
         TextRenderer шрифт = игра.textRenderer;
         String текст = ((Speaks)говорящий).bubble().текст();
-        List строки = шрифт.wrapLines((StringVisitable)Text.literal((String)текст), 220);
+        List<OrderedText> строки;
+        if (текст.equals(последнийТекст) && !последниеСтроки.isEmpty()) {
+            строки = последниеСтроки;
+        } else {
+            строки = шрифт.wrapLines((StringVisitable)Text.literal((String)текст), 220);
+            последнийТекст = текст;
+            последниеСтроки = строки;
+        }
         if (строки.isEmpty()) {
             return;
         }

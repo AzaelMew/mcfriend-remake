@@ -57,6 +57,12 @@ public final class ЗлыеВокругБори {
     }
 
     public static void тик(ServerWorld мир) {
+        // Раз в секунду, а не каждый тик: позиции Бори для спавна/деспавна не
+        // обязаны обновляться 20 раз в секунду, а пересчёт кусков и обход мобов
+        // здесь — самый дорогой серверный тик мода.
+        if (мир.getServer().getTicks() % 20 != 0) {
+            return;
+        }
         List<? extends BoryaEntity> бори = мир.getEntitiesByType(ModEntities.BORYA, б -> б.isAlive());
         if (бори.isEmpty()) {
             ГДЕ.remove(мир);

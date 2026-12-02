@@ -1,8 +1,9 @@
 # Сборка и кэши Gradle
 .gradle/
 **/.gradle/
-build/
-**/build/
+/build/
+/forge/build/
+/neoforge/build/
 !gradle/wrapper/gradle-wrapper.jar
 !forge/gradle/wrapper/gradle-wrapper.jar
 

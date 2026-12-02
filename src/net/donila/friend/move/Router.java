@@ -465,7 +465,10 @@ public final class Router {
                 return this.route();
             }
             for (BlockPos[] концы : new BlockPos[][]{this.aim, this.aimAny}) {
-                for (int i = 0; i < GREED.length; ++i) {
+                // GREED растёт к цели: [0]=1.5 … [6]=10. Раньше брали с нуля,
+                // и короткий первый кусок мог увести в сторону/назад — теперь
+                // выбираем самый «жадный к цели» конец.
+                for (int i = GREED.length - 1; i >= 0; --i) {
                     if (концы[i] == null || Math.sqrt(концы[i].getSquaredDistance((Vec3i)this.start)) <= 5.0) continue;
                     return Router.build(this.cameFrom, this.start, концы[i], false, this.visited, this.queue.isEmpty(), this.clipped);
                 }

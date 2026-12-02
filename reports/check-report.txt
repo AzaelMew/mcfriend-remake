@@ -1,5 +1,5 @@
 === Проверка кода mcfriend ===
-Исходников: 421
+Исходников: 422
 
 === Паттерны после декомпиляции ===
 [инфо] raw ArrayList: 10
@@ -19,7 +19,7 @@
   src/net/donila/friend/task/Bunker.java:175: Iterator iterator = мир.getEntitiesByClass(MobEntity.class, new Box(где), кто -> кто.isAlive() && Enemies.злой(кто)).iterator();
   src/net/donila/friend/task/ЗлойВШахте.java:280: Iterator iterator = лучшая.iterator();
   src/net/donila/friend/task/Лишнее.java:67: Iterator iterator = еда.iterator();
-  src/net/donila/friend/task/Поесть.java:1047: Iterator iterator = места.iterator();
+  src/net/donila/friend/task/Поесть.java:1060: Iterator iterator = места.iterator();
   src/net/donila/friend/wood/Trees.java:117: Iterator iterator = брёвна.iterator();
 [инфо] raw List: 15
   src/net/donila/friend/client/Bubbles.java:62: List строки = шрифт.wrapLines((StringVisitable)Text.literal((String)текст), 140);

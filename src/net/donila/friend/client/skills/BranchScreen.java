@@ -255,11 +255,13 @@ extends Screen {
         float к = 1.0f + 0.12f * (float)f;
         if (n.иконка() != null) {
             // Спрайты сердец/лиц — не предметы, рисуем их самой текстурой.
+            // f здесь — анимация наведения (0 у обычного узла), поэтому
+            // альфу от неё брать нельзя: иконки «Дружбы» были невидимы.
             int sz = (int)(32.0f * к);
             RenderSystem.enableBlend();
-            RenderSystem.setShaderColor((float)1.0f, (float)1.0f, (float)1.0f, (float)Math.min(1.0, Math.max(0.0, f * 4.0)));
+            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
             g.drawGuiTexture((Identifier)n.иконка(), (int)(cx - (float)sz / 2.0f), (int)(cy - (float)sz / 2.0f), sz, sz);
-            RenderSystem.setShaderColor((float)1.0f, (float)1.0f, (float)1.0f, (float)1.0f);
+            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
             return;
         }
         float кт = 1.0f + 0.04f * (float)f;
@@ -393,7 +395,13 @@ extends Screen {
             как.хвост = "твое";
             как.хвост2 = ". Нагибайся";
         }
-        ArrayList<FightScreen.Строка> стр = new ArrayList<FightScreen.Строка>(List.of(new FightScreen.Строка(n.имя(), 0xFFFFFF), new FightScreen.Строка(n.что(), 0xAAAAAA)));
+        ArrayList<FightScreen.Строка> стр = new ArrayList<FightScreen.Строка>();
+        стр.add(new FightScreen.Строка(n.имя(), 0xFFFFFF));
+        // Длинные описания (особенно «Строительство») не влезали в 370 px
+        // и уезжали за край экрана — переносим по словам.
+        for (net.minecraft.text.OrderedText кусок : this.textRenderer.wrapLines(Text.literal(n.что()), 220)) {
+            стр.add(new FightScreen.Строка(BranchScreen.строка(кусок), 0xAAAAAA));
+        }
         стр.add(как);
         return стр;
     }
@@ -420,7 +428,13 @@ extends Screen {
         boolean вправо = (float)(cx + 12 + w + 8) <= справа;
         int ox = вправо ? cx + 12 : cx - 12;
         int x = вправо ? ox + 4 : ox - w - 4;
-        int y = ay - n2 - 4;
+        // Не даём подсказке уйти за край окна.
+        int правыйКрай = (int)справа - w - 2;
+        if (правыйКрай < 2) {
+            правыйКрай = 2;
+        }
+        x = Math.max(2, Math.min(x, правыйКрай));
+        int y = Math.max(2, ay - n2 - 4);
         double p = Math.min(1.0, (double)(now - this.подсказкаС) / 160.0);
         double м = Math.max(0.0, BranchScreen.сПерелётом(p));
         if (м < 0.01) {
@@ -450,6 +464,15 @@ extends Screen {
             yy += 10 + (i == 0 ? 2 : 0);
         }
         pose.pop();
+    }
+
+    private static String строка(net.minecraft.text.OrderedText t) {
+        StringBuilder s = new StringBuilder();
+        t.accept((i, style, cp) -> {
+            s.appendCodePoint(cp);
+            return true;
+        });
+        return s.toString();
     }
 
     private int ширина(FightScreen.Строка s) {

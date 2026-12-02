@@ -186,6 +186,10 @@ implements Task {
         if (who.свояШахта().вПоходе()) {
             return false;
         }
+        // Явный заказ игрока важнее самостоятельной добычи руды.
+        if (who.заказДобычи().активен()) {
+            return false;
+        }
         if (!MineProgress.первоеКопаниеМожно()) {
             if (who.age % 200 == 0) {
                 McFriend.LOGGER.info("Боря: добыча — первый раз жду, пока ты не вернёшься в игру из окна шахты");
@@ -710,7 +714,7 @@ implements Task {
 
     @Override
     public boolean done(BoryaEntity who) {
-        return this.кончил;
+        return this.кончил || who.заказДобычи().активен();
     }
 
     @Override

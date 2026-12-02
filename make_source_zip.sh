@@ -24,7 +24,7 @@ for loader in ['neoforge', 'forge']:
     include_files += [f'{loader}/build.gradle', f'{loader}/settings.gradle', f'{loader}/gradle.properties', f'{loader}/PORT_REPORT.md']
     include_dirs += [f'{loader}/src', f'{loader}/tools', f'{loader}/gradle/wrapper']
 
-skip_parts = {'.gradle', 'build', '__pycache__', '.git', 'crash-reports'}
+skip_parts = {'.gradle', '__pycache__', '.git', 'crash-reports'}
 skip_suffixes = ('.jar', '.class', '.log', '.tmp', '.bak')
 
 count = 0

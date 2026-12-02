@@ -90,20 +90,35 @@ public final class Рыбалка implements Task {
         if (this.вода == null || who.age % 120 != 0) {
             return;
         }
+        PlayerEntity ты = Рыбалка.свой(who, 12.0);
+        if (ты != null) {
+            // Готовую рыбу отдаём сразу; сырую сперва жарит задача «Готовит».
+            ItemStack готовое = Рыбалка.взятьГотовое(who);
+            if (!готовое.isEmpty()) {
+                Toss.подНоги(who, готовое, ты.getEyePos());
+                return;
+            }
+        }
         if (who.squaredDistanceTo(net.minecraft.util.math.Vec3d.ofCenter(this.вода)) > 16.0) {
             who.WalkTo(this.вода);
             return;
         }
         int сколько = net.donila.friend.skills.BoryaSkills.есть(net.donila.friend.skills.BoryaSkills.УЛОВ) ? 2 : 1;
         ItemStack рыба = new ItemStack((net.minecraft.item.ItemConvertible)(who.getRandom().nextBoolean() ? Items.COD : Items.SALMON), сколько);
-        PlayerEntity ты = Рыбалка.свой(who, 12.0);
-        if (ты != null) {
-            Toss.подНоги(who, рыба, ты.getEyePos());
-        } else {
-            Toss.подНоги(who, рыба, who.getEyePos());
+        ItemStack остаток = who.stow(рыба);
+        if (!остаток.isEmpty()) {
+            McFriend.LOGGER.info("Боря: поймал рыбу, но мешок полон — улов пропал");
         }
         ++this.поймал;
         McFriend.LOGGER.info("Боря: поймал рыбу — {}", рыба.getItem().getName().getString());
+    }
+
+    private static ItemStack взятьГотовое(BoryaEntity who) {
+        ItemStack взял = Toss.take(who.bag(), new ItemStack((net.minecraft.item.ItemConvertible)Items.COOKED_COD), 1);
+        if (!взял.isEmpty()) {
+            return взял;
+        }
+        return Toss.take(who.bag(), new ItemStack((net.minecraft.item.ItemConvertible)Items.COOKED_SALMON), 1);
     }
 
     @Override

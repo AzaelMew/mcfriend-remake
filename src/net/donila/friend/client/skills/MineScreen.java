@@ -615,6 +615,12 @@ extends Screen {
             if (кто.isEmpty()) {
                 return;
             }
+            // Иначе отперто() не добавит эти узлы в показУзлы, и следующее()
+            // пересоздаст отпир — анимация замочков будет идти вечно.
+            кто.removeIf(n -> !MineScreen.доступен(n) && !MineProgress.взят(n.id()));
+            if (кто.isEmpty()) {
+                return;
+            }
             кто.sort(Comparator.comparingInt(Узел::ст).thenComparingInt(Узел::ряд));
         }
         ArrayList<Ломается> ломаются = new ArrayList<Ломается>();

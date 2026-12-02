@@ -794,6 +794,19 @@ implements Task {
         return who.meters().value("сытость");
     }
 
+    static boolean сырое(ItemStack s) {
+        return !s.isEmpty() && СЫРОЕ.contains(s.getItem());
+    }
+
+    /**
+     * Еду, которую не стыдно отдать игроку: только приготовленное. Сырое мясо
+     * и рыбу Боря сперва жарит в печке (задача «Готовит»).
+     */
+    static boolean можноДать(ItemStack s) {
+        return s.contains(DataComponentTypes.FOOD) && !Поесть.сырое(s)
+            && !s.isOf(Items.GOLDEN_APPLE) && !s.isOf(Items.ENCHANTED_GOLDEN_APPLE);
+    }
+
     static boolean плохая(ItemStack s) {
         FoodComponent еда = (FoodComponent)s.get(DataComponentTypes.FOOD);
         if (еда == null || s.isOf(Items.CHICKEN)) {
@@ -1862,7 +1875,7 @@ implements Task {
             }
             for (int i = 0; i < who.bag().size(); ++i) {
                 ItemStack s2 = who.bag().getStack(i);
-                if (!s2.contains(DataComponentTypes.FOOD) || s2.isOf(Items.GOLDEN_APPLE) || s2.isOf(Items.ENCHANTED_GOLDEN_APPLE)) continue;
+                if (!Поесть.можноДать(s2)) continue;
                 this.отдалСвоюВ = сейчас + 6000L;
                 Remark.сказать(who, Lines.ЕДА_ОТДАЁТ_СВОЮ, null);
                 this.отложить(1, ты, сейчас);
@@ -1913,7 +1926,7 @@ implements Task {
         }
         for (int i = 0; i < who.bag().size() && this.отложено != 0; ++i) {
             ItemStack s = who.bag().getStack(i);
-            if (!s.contains(DataComponentTypes.FOOD) || s.isOf(Items.GOLDEN_APPLE) || s.isOf(Items.ENCHANTED_GOLDEN_APPLE)) continue;
+            if (!Поесть.можноДать(s)) continue;
             int сколько = this.отложено < 0 ? s.getCount() : Math.min(this.отложено, s.getCount());
             Toss.подНоги((LivingEntity)who, s.split(сколько), this.отложеноКому.getPos());
             if (this.отложено <= 0) continue;
@@ -2016,7 +2029,7 @@ implements Task {
         int всего = 0;
         for (int i = 0; i < who.bag().size(); ++i) {
             ItemStack s = who.bag().getStack(i);
-            if (!s.contains(DataComponentTypes.FOOD) || s.isOf(Items.GOLDEN_APPLE) || s.isOf(Items.ENCHANTED_GOLDEN_APPLE)) continue;
+            if (!Поесть.можноДать(s)) continue;
             всего += s.getCount();
         }
         return всего;

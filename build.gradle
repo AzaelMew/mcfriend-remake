@@ -54,12 +54,15 @@ java {
     withSourcesJar()
 }
 
-// Чистые JVM-аргументы для тестового клиента (без костылей лаунчера),
-// плюс отключение сжатых указателей: падение было в oop_oop_iterate<narrowOop>.
+// JVM-аргументы для тестового клиента. Совпадают со стабильной конфигурацией
+// лаунчера из LAUNCHER_SETUP.md: -XX:-UseCompressedOops убран (падение в
+// C2-скомпилированном ThreadExecutor.runTasks), CDS выключен (-Xshare:off),
+// C2 отключён (-XX:TieredStopAtLevel=1). G1 оставляем по умолчанию:
+// ZGC на Java 25 падает в ZBarrier::mark_from_old_slow_path.
 loom {
     runs {
         client {
-            vmArgs("-Xmx2g", "-XX:-UseCompressedOops")
+            vmArgs("-Xmx2g", "-Xms1g", "-Xshare:off", "-XX:TieredStopAtLevel=1")
         }
     }
 }

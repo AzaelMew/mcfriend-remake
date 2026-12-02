@@ -23,7 +23,11 @@ public final class Thinker {
     });
     private static final int SNAPSHOT_RADIUS = 160;
     private static final double SLICE_MS = 20.0;
-    private static final double HARD_MS = 8000.0;
+    /** Потолок на весь поиск: лучше не досчитать и пойти по ближайшей клетке,
+     *  чем стоять и ждать несколько секунд. */
+    private static final double HARD_MS = 3000.0;
+    /** Обычный (не «в сторону») поиск тоже не должен длиться дольше этого. */
+    private static final double FULL_MS = 1200.0;
     private static final int AIM_NODES = 300000;
     private static final int EDGE_ASKS = 20000;
     public static volatile boolean ПО_РАБОТЕ = false;
@@ -40,6 +44,8 @@ public final class Thinker {
     private volatile Route answer;
     private volatile boolean ready;
     private volatile boolean dropped;
+    /** Поиск оборвали по времени, а не потому что кончились клетки. */
+    private volatile boolean cut;
     private volatile double spent;
     private volatile boolean edged;
     private volatile String chose = "";
@@ -115,6 +121,14 @@ public final class Thinker {
                 this.edged = true;
                 break;
             }
+            if (this.spent >= HARD_MS) {
+                this.cut = true;
+                break;
+            }
+            if (!this.aiming && this.spent >= FULL_MS) {
+                this.cut = true;
+                break;
+            }
             if (!(this.aiming && this.spent >= 8000.0) && (this.cap <= 0.0 || this.spent < this.cap || this.search.aiming().isEmpty())) continue;
             break;
         }
@@ -138,6 +152,14 @@ public final class Thinker {
                 this.edged = true;
                 break;
             }
+            if (this.spent >= HARD_MS) {
+                this.cut = true;
+                break;
+            }
+            if (!this.aiming && this.spent >= FULL_MS) {
+                this.cut = true;
+                break;
+            }
             if ((!this.aiming || this.search.visited() < 60000) && (this.search.visited() < soft || this.search.aiming().isEmpty())) continue;
             break;
         }
@@ -154,7 +176,10 @@ public final class Thinker {
         if (this.search.reached()) {
             return this.search.route();
         }
-        if (this.aiming && !(aimed = this.search.aiming()).isEmpty()) {
+        // Если поиск оборвали по времени, конец «ближайшей клетки» может
+        // оказаться за спиной. Ведём к самой жадной к цели клетке — дойдём
+        // кусок и пересчитаем на ходу.
+        if ((this.aiming || this.cut) && !(aimed = this.search.aiming()).isEmpty()) {
             return aimed;
         }
         return this.search.route();

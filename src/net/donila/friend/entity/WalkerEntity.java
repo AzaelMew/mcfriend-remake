@@ -196,6 +196,9 @@ extends PathAwareEntity {
     private static final long BAN_TICKS = 1200L;
     private static final double REJOIN_REACH = 8.0;
     private static final int СДВИНУЛО_ХОДОВ = 8;
+    /** Последняя «сырая» цель, которую просили у WalkTo/sendTo. Нужна, чтобы
+     *  задача, зовущая WalkTo каждый тик, не сбрасывала идущий поиск. */
+    protected BlockPos заказЦель;
     private Thinker thinking;
     private boolean thinkingRun;
     private String thinkingWhy = "";

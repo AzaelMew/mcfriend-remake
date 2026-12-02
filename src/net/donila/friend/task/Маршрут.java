@@ -89,6 +89,9 @@ public final class Маршрут implements Task {
             return;
         }
         this.путь = this.поиск.visited() > 0 ? this.поиск.route() : Route.NONE;
+        // Без дороги пробуем снова скоро (а не через полминуты): игрок мог
+        // уйти в место, куда пути пока нет.
+        this.пересчёт = who.age + (this.путь.isEmpty() ? 100 : ПЕРЕСЧЁТ_ТИКОВ);
         McFriend.LOGGER.info("Боря: маршрут к тебе — {} шагов, {}", this.путь.size(),
             this.путь.reached() ? "дошёл" : "ищу обход");
         this.поиск = null;
@@ -110,8 +113,12 @@ public final class Маршрут implements Task {
             ? хозяин.getBlockPos()
             : точки.get(Math.min(3, точки.size() - 1));
         // sendTo() каждый раз пересчитывает путь целиком — зовём его только
-        // когда цель реально сменилась, дорога сбросилась или прошел таймаут.
-        if (this.цель == null || !this.цель.equals(новаяЦель) || who.trip() != this.trip || who.age > this.идтиДо) {
+        // когда цель реально сменилась, дорога сбросилась или прошёл таймаут.
+        // «Реально» — это на 3+ блока: игрок и промежуточная точка дрожат на
+        // каждый шаг, и сравнение по equals запускало поиск по десять раз в
+        // секунду, не давая ни одному досчитаться.
+        if (this.цель == null || this.цель.getSquaredDistance(новаяЦель) >= 9.0
+                || who.trip() != this.trip || who.age > this.идтиДо) {
             who.WalkTo(новаяЦель);
             this.trip = who.trip();
             this.цель = новаяЦель.toImmutable();

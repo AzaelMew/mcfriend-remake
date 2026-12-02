@@ -2550,13 +2550,14 @@ Speaks {
 
     @Override
     protected boolean короткийПервый(BlockPos from, BlockPos where) {
-        boolean приЗлых;
-        boolean bl = приЗлых = СПОСОБ_ЗЛЫЕ == 2 && this.вПутиДомой() && this.злыеРядом().есть();
-        if (!this.tasks().заТобой() && !приЗлых || from.getSquaredDistance((Vec3i)where) <= 4096.0 || BoryaEntity.подЗемлёй(this.getWorld(), from)) {
-            return false;
-        }
-        HomeMemory.Дом дом = this.дом().дом();
-        return дом == null || Math.hypot((double)from.getX() + 0.5 - дом.x(), (double)from.getZ() + 0.5 - дом.z()) > 32.0;
+        // Раньше короткий первый кусок брали только когда Боря догонял игрока.
+        // Из-за этого любой другой дальний поход (заказ добычи, стройка,
+        // торговля) ждал полный A* до конца — секунды стоя на месте.
+        // Теперь для дальней наземной цели всегда считаем короткий кусок,
+        // а остальное достраиваем на ходу. Под землёй A* нужен полный:
+        // «жадные» клетки на поверхности увели бы его наружу.
+        return from.getSquaredDistance((Vec3i)where) > 4096.0
+                && !BoryaEntity.подЗемлёй(this.getWorld(), from);
     }
 
     public void освободился() {
@@ -2967,6 +2968,14 @@ Speaks {
 
     @Override
     public boolean sendTo(BlockPos destination, PlayerEntity owner) {
+        // Задачи зовут WalkTo чуть ли не каждый тик. Если цель та же и дорога
+        // уже считается (или есть), новый поиск начинать нельзя: он сбрасывает
+        // предыдущий до ответа, и Боря «вечно строит маршрут», стоя на месте.
+        if (owner == null && destination.equals(this.заказЦель)
+                && (this.ищетДорогу() || !this.plan().isEmpty())) {
+            return true;
+        }
+        this.заказЦель = destination.toImmutable();
         if (owner != null && this.погиб) {
             return false;
         }

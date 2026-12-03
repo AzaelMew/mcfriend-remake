@@ -15,6 +15,7 @@ import net.donila.friend.entity.Появление;
 import net.donila.friend.home.BoryaBed;
 import net.donila.friend.home.HomeMemory;
 import net.donila.friend.meter.Tiredness;
+import net.donila.friend.skills.BoryaSkills;
 import net.donila.friend.skills.MineProgress;
 import net.donila.friend.skills.OpenSkills;
 import net.donila.friend.talk.Lines;
@@ -37,6 +38,9 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.enums.BedPart;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -61,6 +65,7 @@ public final class Wheel {
     public static final String ШАХТА_НЕТ = "шахта_нет";
     public static final String ОТДАЙ_РУДУ = "отдай_руду";
     public static final String В_ШАХТУ = "в_шахту";
+    public static final String РЫБАЛКА = "рыбалка";
     public static final String ПОПРОСИТЬ = "Попросить…";
     public static final double РАЗБУДИТЬ_РЯДОМ = 4.0;
     public static final double БОРЯ_ДАЛЬШЕ = 128.0;
@@ -250,12 +255,61 @@ public final class Wheel {
                 ответы.add(new WheelShow.Ответ("дерево:" + сколько, String.valueOf(сколько), true, "", "Попросить…/Добудь дерева"));
             }
             ответы.add(Wheel.еды(боря, проводы, ждёшь));
+            ответы.add(Wheel.рыбалка(боря, проводы, ждёшь));
             Wheel.вШахту(боря, ответы, проводы, ждёшь);
             return;
         }
         ответы.add(new WheelShow.Ответ(ДЕРЕВО, "Добудь дерева", нельзя.isEmpty(), нельзя, ПОПРОСИТЬ));
         ответы.add(Wheel.еды(боря, проводы, ждёшь));
+        ответы.add(Wheel.рыбалка(боря, проводы, ждёшь));
         Wheel.вШахту(боря, ответы, проводы, ждёшь);
+    }
+
+    /** «Поймай рыбы» в колесе: раньше рыбалка была только автоматической. */
+    private static WheelShow.Ответ рыбалка(BoryaEntity боря, String проводы, String ждёшь) {
+        String нельзя = "";
+        if (!BoryaSkills.есть(BoryaSkills.РЫБАЛКА)) {
+            нельзя = "Сначала выучи «Рыбалку»";
+        } else if (!Wheel.естьУдочка(боря)) {
+            нельзя = "Нужна удочка";
+        } else if (боря.рыбачитьПросили()) {
+            нельзя = "Боря и так уже это делает";
+        } else if (!проводы.isEmpty()) {
+            нельзя = проводы;
+        } else if (боря.isSleeping()) {
+            нельзя = "Боря спит";
+        } else if (боря.вОбмороке()) {
+            нельзя = "Боря в обмороке";
+        } else if (!Wheel.естьВодаРядом(боря)) {
+            нельзя = "Рядом нет воды";
+        } else if (!ждёшь.isEmpty()) {
+            нельзя = ждёшь;
+        }
+        return new WheelShow.Ответ(РЫБАЛКА, "Поймай рыбы", нельзя.isEmpty(), нельзя, ПОПРОСИТЬ);
+    }
+
+    private static boolean естьУдочка(BoryaEntity боря) {
+        for (int i = 0; i < боря.bag().size(); ++i) {
+            ItemStack стек = боря.bag().getStack(i);
+            if (!стек.isEmpty() && стек.isOf(Items.FISHING_ROD)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean естьВодаРядом(BoryaEntity боря) {
+        BlockPos центр = боря.getBlockPos();
+        for (int dx = -8; dx <= 8; ++dx) {
+            for (int dz = -8; dz <= 8; ++dz) {
+                for (int dy = -2; dy <= 2; ++dy) {
+                    if (боря.getWorld().getFluidState(центр.add(dx, dy, dz)).isIn(FluidTags.WATER)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     private static void вШахту(BoryaEntity боря, List<WheelShow.Ответ> ответы, String проводы, String ждёшь) {
@@ -575,6 +629,13 @@ public final class Wheel {
             }
             case "в_шахту": {
                 return Wheel.вШахтуНачать(игрок, боря);
+            }
+            case "рыбалка": {
+                боря.flip("ходить за мной", false);
+                боря.stop();
+                боря.рыбачить(боря.getWorld().getTime() + 2400L);
+                McFriend.LOGGER.info("Боря: колесо — «Поймай рыбы»");
+                break;
             }
             case "дерево": {
                 return Wheel.дроваНачать(игрок, боря, 0);

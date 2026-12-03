@@ -41,7 +41,11 @@ public final class Строит implements Task {
 
     @Override
     public int rank() {
-        return 3;
+        // Выше Follow (10) и Поесть (11): иначе «иди за мной» и голод
+        // перебивали /строй, и Боря начинал строить только после того, как
+        // игрок подходил и бросал ему блоки. Голод ниже 2 всё равно
+        // останавливает стройку через done().
+        return 12;
     }
 
     @Override
@@ -67,7 +71,9 @@ public final class Строит implements Task {
 
     @Override
     public boolean done(BoryaEntity who) {
-        return who.стройки().первый() == null;
+        // Совсем голодный Боря бросает стройку и идёт есть; при сытости 3
+        // и выше стройка важнее, как и просили в issue #5.
+        return who.стройки().первый() == null || Поесть.сытость(who) < 2.0;
     }
 
     @Override
@@ -85,6 +91,19 @@ public final class Строит implements Task {
         }
         long сейчас = мир.getTime();
         BlockPos центр = проект.место().up();
+        Чертёж.Элемент э = элементы.get(проект.шаг());
+        BlockPos где = проект.место().add(э.смещение());
+        // Ставим только то, до чего реально дотягивается рука (4.5 блока).
+        // Раньше проверялось расстояние до центра стройки, поэтому Боря
+        // «как в креативе» ставил блоки через шесть блоков от себя.
+        if (!(who.squaredDistanceTo(Vec3d.ofCenter(где)) <= 20.25)) {
+            if (this.trip < 0 || who.trip() != this.trip || сейчас > this.идтиДо) {
+                who.WalkTo(где);
+                this.trip = who.trip();
+                this.идтиДо = сейчас + 600L;
+            }
+            return;
+        }
         if (!(who.squaredDistanceTo(Vec3d.ofCenter(центр)) <= 36.0)) {
             if (this.trip < 0 || who.trip() != this.trip || сейчас > this.идтиДо) {
                 who.WalkTo(центр);
@@ -97,8 +116,6 @@ public final class Строит implements Task {
             return;
         }
         this.следующая = сейчас + (BuildSkills.скорость() ? 4L : 8L);
-        Чертёж.Элемент э = элементы.get(проект.шаг());
-        BlockPos где = проект.место().add(э.смещение());
         if (мир.getBlockState(где) == э.состояние()) {
             проект.шаг(проект.шаг() + 1);
             return;
@@ -129,7 +146,7 @@ public final class Строит implements Task {
             }
         }
         who.стройки().убрать(проект);
-        BranchPoints.заработать(BuildSkills.ВЕТКА, 1);
+        BranchPoints.заработать(who, BuildSkills.ВЕТКА, 1);
         Remark.сказать(who, Lines.СТРОЙ_ГОТОВО, null);
         who.stop();
         this.trip = -1;

@@ -84,7 +84,28 @@ public final class Talk {
     }
 
     private static Text button(String text, long id, int index, Formatting colour) {
-        return Text.literal((String)text).styled(style -> style.withColor(colour).withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/mcfriend answer " + id + " " + index)).withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Text.literal((String)(index == -1 ? "ответить молчанием" : "ответить так")))));
+        return Text.literal((String)text).styled(style -> style.withColor(colour).withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/mcfriend answer " + index)).withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Text.literal((String)(index == -1 ? "ответить молчанием" : "ответить так")))));
+    }
+
+    /**
+     * Ответ на самый свежий открытый разговор игрока. Кнопки в чате больше не
+     * тащат внутренний номер строки: игрок мог набрать «/mcfriend answer» и
+     * получал «неизвестная команда», потому что аргументы были обязательны.
+     */
+    static Reply answerNewest(int index, ServerPlayerEntity from) {
+        Line newest = null;
+        for (Line line : open.values()) {
+            if (!line.player.equals(from.getUuid())) {
+                continue;
+            }
+            if (newest == null || line.id > newest.id) {
+                newest = line;
+            }
+        }
+        if (newest == null) {
+            return new Reply(false, "сейчас не с кем разговаривать");
+        }
+        return Talk.answer(newest.id, index, from);
     }
 
     static Reply answer(long id, int index, ServerPlayerEntity from) {

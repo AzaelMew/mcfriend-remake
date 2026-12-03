@@ -7,6 +7,7 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.List;
@@ -27,7 +28,38 @@ public final class TalkCommand {
     }
 
     public static void register() {
-        CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> dispatcher.register((LiteralArgumentBuilder)((LiteralArgumentBuilder)CommandManager.literal((String)"mcfriend").then(CommandManager.literal((String)"answer").then(CommandManager.argument((String)"line", (ArgumentType)LongArgumentType.longArg((long)1L)).then(CommandManager.argument((String)"index", (ArgumentType)IntegerArgumentType.integer((int)-1)).executes(TalkCommand::answer))))).then(CommandManager.literal((String)"talk").executes(TalkCommand::test))));
+        CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> {
+            LiteralArgumentBuilder<ServerCommandSource> ответ = CommandManager.literal("answer")
+                // Без аргументов — промолчать в текущем разговоре.
+                .executes(c -> TalkCommand.новейший(c, -1));
+
+            // Один аргумент — номер ответа в текущем разговоре.
+            RequiredArgumentBuilder<ServerCommandSource, Integer> индекс =
+                CommandManager.argument("index", (ArgumentType)IntegerArgumentType.integer(-1));
+            индекс.executes(c -> TalkCommand.новейший(c, IntegerArgumentType.getInteger(c, "index")));
+            ответ.then(индекс);
+
+            // Старая форма с внутренним номером строки — для старых кнопок в чате.
+            RequiredArgumentBuilder<ServerCommandSource, Long> строка =
+                CommandManager.argument("line", (ArgumentType)LongArgumentType.longArg(1L));
+            RequiredArgumentBuilder<ServerCommandSource, Integer> старыйИндекс =
+                CommandManager.argument("index", (ArgumentType)IntegerArgumentType.integer(-1));
+            старыйИндекс.executes(TalkCommand::answer);
+            строка.then(старыйИндекс);
+            ответ.then(строка);
+
+            LiteralArgumentBuilder<ServerCommandSource> корень = CommandManager.literal("mcfriend");
+            корень.then(ответ);
+            корень.then(CommandManager.literal("talk").executes(TalkCommand::test));
+            dispatcher.register(корень);
+        });
+    }
+
+    private static int новейший(CommandContext<ServerCommandSource> context, int index) throws CommandSyntaxException {
+        ServerPlayerEntity player = context.getSource().getPlayerOrThrow();
+        Talk.Reply reply = Talk.answerNewest(index, player);
+        player.sendMessage(Text.literal(reply.taken() ? "→ " + reply.text() : "(" + reply.text() + ")").formatted(Formatting.GRAY));
+        return reply.taken() ? 1 : 0;
     }
 
     private static int answer(CommandContext<ServerCommandSource> context) throws CommandSyntaxException {

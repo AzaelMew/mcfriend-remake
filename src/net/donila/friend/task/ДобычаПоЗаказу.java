@@ -51,7 +51,9 @@ public final class ДобычаПоЗаказу implements Task {
 
     @Override
     public int rank() {
-        return 4;
+        // Выше Follow (10): иначе «иди за мной» перебивал заказ, и Боря
+        // стоял с надписью «добывает по заказу», ничего не делая.
+        return 12;
     }
 
     @Override

@@ -121,7 +121,7 @@ public final class Земледелие implements Task {
         if (убрал) {
             ++this.сделано;
             if (this.сделано % 2 == 0) {
-                BranchPoints.заработать("garden", 1);
+                BranchPoints.заработать(who, "garden", 1);
             }
             Remark.сказать(who, Lines.ЗЕМЛЕДЕЛИЕ, this);
             McFriend.LOGGER.info("Боря: грядки — {} в {}", убрал ? "убрал урожай/посадил" : "ничего", цель.toShortString());

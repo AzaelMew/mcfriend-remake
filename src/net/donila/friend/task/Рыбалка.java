@@ -38,13 +38,18 @@ public final class Рыбалка implements Task {
         if (!BoryaSkills.есть(BoryaSkills.РЫБАЛКА) || who.isSleeping() || who.вОбмороке() || who.ordered()) {
             return false;
         }
+        // Без удочки рыбу не ловим: раньше Боря «доставал» её из воздуха,
+        // даже когда игрок просто разлил ведро воды.
+        if (!Рыбалка.естьУдочка(who)) {
+            return false;
+        }
         World world = who.getWorld();
         if (!(world instanceof ServerWorld)) {
             return false;
         }
         PlayerEntity ты = Рыбалка.свой(who, 12.0);
         BlockPos центр = ты != null ? ты.getBlockPos() : who.getBlockPos();
-        if (ты == null && !who.уДома()) {
+        if (ты == null && !who.уДома() && !who.рыбачитьПросили()) {
             return false;
         }
         return this.найтиВоду((ServerWorld)world, центр) != null;
@@ -58,15 +63,29 @@ public final class Рыбалка implements Task {
 
     private BlockPos найтиВоду(ServerWorld мир, BlockPos центр) {
         BlockPos.Mutable к = new BlockPos.Mutable();
-        for (int dx = -8; dx <= 8; ++dx) {
-            for (int dz = -8; dz <= 8; ++dz) {
-                к.set(центр.getX() + dx, центр.getY(), центр.getZ() + dz);
-                if (мир.getFluidState((BlockPos)к).isIn(FluidTags.WATER)) {
-                    return к.toImmutable();
+        // Ищем воду не только на уровне ног: пруд может быть на берегу выше
+        // или ниже, а раньше такой Боря не видел и «ловил» без воды.
+        for (int dy = -3; dy <= 2; ++dy) {
+            for (int dx = -8; dx <= 8; ++dx) {
+                for (int dz = -8; dz <= 8; ++dz) {
+                    к.set(центр.getX() + dx, центр.getY() + dy, центр.getZ() + dz);
+                    if (мир.getFluidState((BlockPos)к).isIn(FluidTags.WATER)) {
+                        return к.toImmutable();
+                    }
                 }
             }
         }
         return null;
+    }
+
+    private static boolean естьУдочка(BoryaEntity who) {
+        for (int i = 0; i < who.bag().size(); ++i) {
+            ItemStack стек = who.bag().getStack(i);
+            if (!стек.isEmpty() && стек.isOf(Items.FISHING_ROD)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

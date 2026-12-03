@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.DoorBlock;
+import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
 import net.minecraft.util.math.BlockPos;
@@ -106,6 +108,11 @@ public final class Чертёж {
             Чертёж.добавить(list, -4, 0, i, Blocks.OAK_FENCE.getDefaultState(), Items.OAK_FENCE);
             Чертёж.добавить(list, 4, 0, i, Blocks.OAK_FENCE.getDefaultState(), Items.OAK_FENCE);
         }
+        // Калитка: без неё забор наглухо запирал грядки, и к ним было
+        // никак не добраться. Ставим её с юга и севера, убирая забор.
+        list.removeIf(э -> э.y() == 0 && э.x() == 0 && (э.z() == 4 || э.z() == -4));
+        Чертёж.добавить(list, 0, 0, 4, Blocks.OAK_FENCE_GATE.getDefaultState(), Items.OAK_FENCE_GATE);
+        Чертёж.добавить(list, 0, 0, -4, Blocks.OAK_FENCE_GATE.getDefaultState(), Items.OAK_FENCE_GATE);
         return list;
     }
 
@@ -130,8 +137,13 @@ public final class Чертёж {
         Чертёж.добавить(list, 1, 2, -2, Blocks.GLASS.getDefaultState(), Items.GLASS);
         Чертёж.добавить(list, -2, 2, 0, Blocks.GLASS.getDefaultState(), Items.GLASS);
         Чертёж.добавить(list, 2, 2, 0, Blocks.GLASS.getDefaultState(), Items.GLASS);
-        list.removeIf(э -> э.x() == 0 && э.y() == 1 && э.z() == -2);
-        Чертёж.добавить(list, 0, 1, -2, Blocks.OAK_DOOR.getDefaultState(), Items.OAK_DOOR);
+        // Дверь занимает два блока. Раньше верхнюю половину не убирали, и
+        // в проёме оставалось бревно — «дверь внутри блока бревна».
+        list.removeIf(э -> э.x() == 0 && э.z() == -2 && (э.y() == 1 || э.y() == 2));
+        Чертёж.добавить(list, 0, 1, -2,
+            Blocks.OAK_DOOR.getDefaultState().with(DoorBlock.HALF, DoubleBlockHalf.LOWER), Items.OAK_DOOR);
+        Чертёж.добавить(list, 0, 2, -2,
+            Blocks.OAK_DOOR.getDefaultState().with(DoorBlock.HALF, DoubleBlockHalf.UPPER), null);
         Чертёж.добавить(list, -1, 3, 1, Blocks.TORCH.getDefaultState(), Items.TORCH);
         Чертёж.добавить(list, 1, 3, 1, Blocks.TORCH.getDefaultState(), Items.TORCH);
         return list;

@@ -29,6 +29,7 @@ public final class Маршрут implements Task {
     private long идтиДо = -1L;
     private int пересчёт;
     private int конец;
+    private int безДороги;
 
     @Override
     public String name() {
@@ -70,6 +71,10 @@ public final class Маршрут implements Task {
         this.цель = null;
         this.trip = -1;
         this.идтиДо = -1L;
+        this.безДороги = 0;
+        // Долгий переход к игроку — не повод строить мост из блоков:
+        // разрешаем Боре плыть, иначе на воде он застревал.
+        who.вплавь(true);
     }
 
     private void начатьПоиск(BoryaEntity who, PlayerEntity хозяин) {
@@ -104,6 +109,21 @@ public final class Маршрут implements Task {
         if (хозяин == null) {
             return;
         }
+        // Пока идём к тебе, вода — не препятствие: плывём, а не строим мост.
+        who.вплавь(true);
+        who.вплавьДо(who.getWorld().getTime() + 40L);
+        if (this.поиск == null && this.путь.isEmpty()) {
+            if (this.безДороги == 0) {
+                this.безДороги = who.age;
+            } else if (who.age - this.безДороги > 600
+                    && who.squaredDistanceTo(хозяин) > 256.0
+                    && Teleport.кТебеНетДороги(who, хозяин, "маршрута нет")) {
+                this.безДороги = 0;
+                return;
+            }
+        } else {
+            this.безДороги = 0;
+        }
         if (this.поиск == null && who.age >= this.пересчёт
                 && (this.цельПоиска == null || this.цельПоиска.getSquaredDistance(хозяин.getBlockPos()) > (double)(СДВИГ_ЦЕЛИ * СДВИГ_ЦЕЛИ))) {
             this.начатьПоиск(who, хозяин);
@@ -135,6 +155,7 @@ public final class Маршрут implements Task {
     @Override
     public void end(BoryaEntity who) {
         this.поиск = null;
+        who.вплавь(false);
         McFriend.LOGGER.info("Боря: переход по маршруту завершён, шагов {}", this.путь.size());
     }
 }

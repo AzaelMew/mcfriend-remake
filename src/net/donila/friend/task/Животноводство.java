@@ -103,7 +103,7 @@ public final class Животноводство implements Task {
             return;
         }
         if (this.сделано % 2 == 0) {
-            BranchPoints.заработать("herd", 1);
+            BranchPoints.заработать(who, "herd", 1);
         }
         Remark.сказать(who, Lines.ЖИВОТНОВОДСТВО, this);
         long пауза = Math.max(50L, 200L - (long)уровень() * 30L);

@@ -147,7 +147,7 @@ public final class Цветы {
         }
         who.уважить(BranchPerks.есть("friend", "heart_5") ? 0.4f : 0.2f);
         Toss.take(who.bag(), взято.what(), взято.what().getCount());
-        BranchPoints.заработать("friend", 1);
+        BranchPoints.заработать(who, "friend", 1);
         long сейчас = who.getWorld().getTime();
         Task дело = who.tasks().current();
         if (Цветы.беда(who)) {

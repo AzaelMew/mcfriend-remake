@@ -156,6 +156,7 @@ import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.registry.tag.DamageTypeTags;
+import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -421,6 +422,7 @@ Speaks {
     private boolean копатьЗаБлоками;
     private final Постройка постройка;
     private long вплавьДо;
+    private long рыбачитьДо;
     private boolean digging;
     private boolean безЛопаты;
     private boolean подСебя;
@@ -489,6 +491,7 @@ Speaks {
         this.стоитНаЗвукДо = -1073741824;
         this.постройка = new Постройка();
         this.вплавьДо = Long.MIN_VALUE;
+        this.рыбачитьДо = Long.MIN_VALUE;
         this.наверхЖдуС = -1L;
         this.кругБлижеТик = Long.MIN_VALUE;
     }
@@ -2192,6 +2195,11 @@ Speaks {
 
     public void onDeath(DamageSource damageSource) {
         if (this.getWorld().isClient || damageSource.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            // Настоящая смерть (например, /kill): снимаем запись хозяина, чтобы
+            // яйцо снова могло призвать Борю, а не писало «Боря уже с тобой».
+            if (!this.getWorld().isClient) {
+                Появление.забыть(this);
+            }
             super.onDeath(damageSource);
             return;
         }
@@ -2224,7 +2232,43 @@ Speaks {
         this.погиб = false;
         this.setHealth(this.getMaxHealth());
         this.пострадалВ = -4611686018427387904L;
+        this.extinguish();
+        // Если Боря упал в лаву, одно «очнись» раньше не помогало: он вставал
+        // в тот же огонь и снова терял сознание, приходилось повторять 4–5 раз.
+        // Вытаскиваем его на ближайшее безопасное место.
+        if (this.isInLava() || this.isOnFire()) {
+            this.выбратьсяИзОгня();
+        }
         McFriend.LOGGER.info("Боря: очнулся (/боря очнись)");
+    }
+
+    private void выбратьсяИзОгня() {
+        World world = this.getWorld();
+        BlockPos base = this.getBlockPos();
+        for (int r = 0; r <= 8; ++r) {
+            for (int dx = -r; dx <= r; ++dx) {
+                for (int dz = -r; dz <= r; ++dz) {
+                    if (r > 0 && Math.abs(dx) != r && Math.abs(dz) != r) {
+                        continue;
+                    }
+                    for (int dy = -2; dy <= 6; ++dy) {
+                        BlockPos где = base.add(dx, dy, dz);
+                        if (!world.isAir(где) || !world.isAir(где.up())) {
+                            continue;
+                        }
+                        if (!world.getFluidState(где).isEmpty()
+                                || world.getBlockState(где.down()).getFluidState().isIn(FluidTags.LAVA)) {
+                            continue;
+                        }
+                        this.requestTeleport((double)где.getX() + 0.5, где.getY(), (double)где.getZ() + 0.5);
+                        this.setVelocity(Vec3d.ZERO);
+                        this.onLanding();
+                        McFriend.LOGGER.info("Боря: очнулся в огне — выбрался в {}", где.toShortString());
+                        return;
+                    }
+                }
+            }
+        }
     }
 
     public boolean isInvulnerableTo(DamageSource damageSource) {
@@ -3197,6 +3241,15 @@ Speaks {
 
     public void вплавьДо(long до) {
         this.вплавьДо = до;
+    }
+
+    /** Просьба из колеса: пойти наловить рыбы до указанного времени. */
+    public void рыбачить(long до) {
+        this.рыбачитьДо = до;
+    }
+
+    public boolean рыбачитьПросили() {
+        return this.getWorld().getTime() < this.рыбачитьДо;
     }
 
     @Override

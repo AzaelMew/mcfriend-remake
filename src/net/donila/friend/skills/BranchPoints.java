@@ -1,6 +1,20 @@
 package net.donila.friend.skills;
 
+import java.util.HashMap;
+import java.util.Map;
 import net.donila.friend.McFriend;
+import net.donila.friend.entity.BoryaEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.particle.ParticleEffect;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.world.World;
 
 /**
  * Свои очки для веток «Садовничество», «Животноводство» и «Дружба».
@@ -11,7 +25,21 @@ import net.donila.friend.McFriend;
  * грядки, звери и цветы/время рядом с игроком.
  */
 public final class BranchPoints {
+    private static final Map<String, Long> ОПОВЕЩЕНО = new HashMap<String, Long>();
+    private static final long ОПОВЕЩАТЬ_НЕ_ЧАЩЕ = 1200L;
+
     private BranchPoints() {
+    }
+
+    /** Русское имя ветки — для сообщений в чате. */
+    public static String название(String ветка) {
+        return switch (ветка) {
+            case "garden" -> "Садовничество";
+            case "herd" -> "Животноводство";
+            case "friend" -> "Дружба";
+            case "build" -> "Строительство";
+            default -> "Боря";
+        };
     }
 
     public static boolean своя(String ветка) {
@@ -29,6 +57,32 @@ public final class BranchPoints {
         };
     }
 
+    /**
+     * Сколько очков ветка уже заработала: неистраченные плюс купленные узлы.
+     *
+     * <p>Раньше окно показывало «ступень» ветки, а она росла только от
+     * покупок и упиралась в 3, хотя узлов пять. Из-за этого три заработанных
+     * очка всё ещё рисовали «первый уровень». Считаем именно заработанное:
+     * так шкала из пяти делений честно показывает прогресс, а стартовый
+     * «build.oak_log» (он выдаётся бесплатно) не считается покупкой.
+     */
+    public static int заработано(String ветка) {
+        if (!BranchPoints.своя(ветка)) {
+            return 0;
+        }
+        int куплено = 0;
+        for (String ключ : WorldSkills.get().открытые) {
+            if (!ключ.startsWith(ветка + ".")) {
+                continue;
+            }
+            if ("build".equals(ветка) && "build.oak_log".equals(ключ)) {
+                continue;
+            }
+            ++куплено;
+        }
+        return BranchPoints.очки(ветка) + куплено;
+    }
+
     public static void заработать(String ветка, int сколько) {
         if (сколько <= 0 || !BranchPoints.своя(ветка)) {
             return;
@@ -44,6 +98,49 @@ public final class BranchPoints {
             }
         }
         п.изменено();
+    }
+
+    /**
+     * Начисляет очко и, если рядом есть игрок, один раз в минуту говорит об
+     * этом вслух. Раньше зелёное сообщение и звук были только у ветки
+     * «Боря», поэтому очки сада/стада/дружбы/стройки появлялись молча.
+     */
+    public static void заработать(BoryaEntity who, String ветка, int сколько) {
+        int было = BranchPoints.очки(ветка);
+        BranchPoints.заработать(ветка, сколько);
+        if (who == null || BranchPoints.очки(ветка) <= было) {
+            return;
+        }
+        BranchPoints.оповестить(who, ветка);
+    }
+
+    private static void оповестить(BoryaEntity who, String ветка) {
+        World world = who.getWorld();
+        if (!(world instanceof ServerWorld)) {
+            return;
+        }
+        ServerWorld мир = (ServerWorld)world;
+        long сейчас = мир.getTime();
+        Long было = ОПОВЕЩЕНО.get(ветка);
+        if (было != null && сейчас - было < ОПОВЕЩАТЬ_НЕ_ЧАЩЕ) {
+            return;
+        }
+        if (мир.getPlayers().stream().noneMatch(игрок -> (double)игрок.distanceTo((Entity)who) <= 32.0)) {
+            return;
+        }
+        ОПОВЕЩЕНО.put(ветка, сейчас);
+        String имя = BranchPoints.название(ветка);
+        мир.spawnParticles((ParticleEffect)ParticleTypes.HAPPY_VILLAGER, who.getX(), who.getY() + 1.0, who.getZ(), 24, 0.5, 0.8, 0.5, 0.05);
+        McFriend.LOGGER.info("Боря: новое очко ветки «{}», неистрачено {}", имя, BranchPoints.очки(ветка));
+        for (PlayerEntity игрок : мир.getPlayers()) {
+            if (!((double)игрок.distanceTo((Entity)who) <= 32.0)) {
+                continue;
+            }
+            игрок.sendMessage(Text.translatable("mcfriend.branch.point", имя), true);
+            игрок.playSoundToPlayer(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 0.9f, 1.1f);
+            игрок.playSoundToPlayer((SoundEvent)SoundEvents.BLOCK_NOTE_BLOCK_BELL.value(), SoundCategory.PLAYERS, 0.7f, 1.2f);
+            игрок.sendMessage(Text.translatable("mcfriend.branch.point_chat", имя, Text.keybind("key.mcfriend.skills")).formatted(Formatting.GREEN), false);
+        }
     }
 
     public static boolean доступен(String ветка, String id) {

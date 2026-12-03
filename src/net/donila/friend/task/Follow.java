@@ -378,6 +378,16 @@ implements Task {
         if (who.шахта().нельзяЗаТобой()) {
             return false;
         }
+        // Пока есть заказ /строй, Боря строит, а не ходит следом. Раньше
+        // Follow ранга 10 перебивал Строит ранга 3, и стройка стояла, пока
+        // игрок не подходил и не бросал блоки.
+        if (who.стройки().первый() != null) {
+            return false;
+        }
+        // Активный заказ «добудь блоки» тоже важнее следования.
+        if (who.заказДобычи().активен()) {
+            return false;
+        }
         if (who.вПутиДомой()) {
             return false;
         }
@@ -515,7 +525,7 @@ implements Task {
         if (this.догнать && this.заТобой(who)) {
             this.догнать = false;
         }
-        if (this.плывётСТобой(who)) {
+        if (this.плывётСТобой(who) || this.тыНаВоде) {
             who.вплавьДо(who.getWorld().getTime() + 40L);
         }
         if (this.отстал(who)) {
@@ -794,7 +804,8 @@ implements Task {
         who.hurry(true);
         who.догоняет((double)who.distanceTo((Entity)this.player) > 6.0 || this.player.isSprinting());
         who.вплавь(true);
-        who.строить(true);
+        // Если ты в воде, Боря плывёт за тобой, а не строит мост из блоков.
+        who.строить(!this.тыНаВоде);
         boolean bl2 = наХоду = this.walking && this.mine(who) && who.перецелиться(spot, столбом);
         if (!наХоду) {
             if (столбом) {

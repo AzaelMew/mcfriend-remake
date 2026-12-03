@@ -719,8 +719,10 @@ extends Screen {
             case "fight" -> FightProgress.уровень();
             case "mine" -> MineProgress.уровень();
             case "borya" -> BoryaProgress.заработано();
-            case "build" -> SkillTiers.ступень("build");
-            default -> 0;
+            // Сад/стадо/дружба/стройка: уровень = заработанные очки ветки
+            // (неистраченные + покупки), максимум 5. Раньше здесь был 0, и
+            // ветка с тремя очками писала «0», а внутри окна — «1».
+            default -> Math.min(5, BranchPoints.заработано(в.id()));
         };
     }
 
@@ -729,7 +731,7 @@ extends Screen {
             case "fight" -> FightProgress.доля();
             case "mine" -> MineProgress.доля();
             case "borya" -> BoryaProgress.доля();
-            default -> 0.0f;
+            default -> Math.min(5, BranchPoints.заработано(в.id())) / 5.0f;
         };
     }
 

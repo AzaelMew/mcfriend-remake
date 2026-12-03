@@ -84,15 +84,21 @@ implements ClientModInitializer {
     private static KeyBinding lowGraphicsKey;
     private static KeyBinding revealSkillsKey;
 
+    /**
+     * Раньше команда «/показать_навыки» и клавиша P открывали все ступени
+     * Боя и Шахты, даже без очков — игрок думал, что навыки уже выданы.
+     * Теперь она только синхронизирует окно с реально открытыми ступенями
+     * и ничего не разблокирует.
+     */
     public static void показатьНавыки(MinecraftClient client) {
-        FightProgress.показать(java.util.List.of(1, 2, 3, 4, 5), java.util.List.of("м1", "м2", "м3", "м4", "м5", "б1", "б2", "б3", "б4", "лук", "арбалет", "меткость", "скелеты", "крипер", "размах", "щит", "прыжок"));
-        MineProgress.показать(java.util.List.of(1, 2, 3, 4, 5), java.util.List.of("к1", "к2", "к3", "к4", "к5", "сам", "удача1", "удача2", "удача3", "удача4", "находки"));
-        for (String ветка : new String[]{"borya", "garden", "herd", "friend"}) {
-            SkillTiers.показать(ветка, 5);
+        FightProgress.показатьСтупень(Math.max(1, Math.min(5, FightProgress.ступень())));
+        MineProgress.показатьСтупень(Math.max(1, Math.min(5, MineProgress.ступень())));
+        for (String ветка : new String[]{"borya", "garden", "herd", "friend", "build"}) {
+            SkillTiers.показать(ветка, Math.max(1, Math.min(5, SkillTiers.ступень(ветка))));
         }
-        System.out.println("[Боря] Все ветки навыков показаны");
+        System.out.println("[Боря] Окно навыков синхронизировано с открытыми ступенями");
         if (client.player != null) {
-            client.player.sendMessage((Text)Text.literal("Все ветки навыков показаны (/показать_навыки)"), false);
+            client.player.sendMessage((Text)Text.literal("Показаны только уже открытые навыки (/показать_навыки)"), false);
         }
     }
 

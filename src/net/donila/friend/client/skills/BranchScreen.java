@@ -185,6 +185,7 @@ extends Screen {
         pose.scale(k, k, 1.0f);
         RenderSystem.enableBlend();
         context.drawTexture(this.ветка.окно(), -2, -7, 0.0f, 0.0f, 374, 253, 374, 253);
+        this.шапка(context);
         this.связи(context);
         for (Branches.Узел n : this.ветка.узлы()) {
             this.кружок(context, n, BranchScreen.рост(this.ход((Branches.Узел)n).v));
@@ -199,6 +200,23 @@ extends Screen {
             this.подсказка(context, this.под, now, ((float)this.width - x0) / k);
         }
         pose.pop();
+    }
+
+    /**
+     * В текстуре окна наверху запечена табличка «Боря», и она оставалась
+     * одинаковой во всех ветках. Закрашиваем её и пишем название ветки.
+     * Ширина с запасом: «Животноводство» длиннее старой таблички.
+     */
+    private void шапка(DrawContext g) {
+        int x1 = 137;
+        int x2 = 233;
+        int y1 = -5;
+        int y2 = 17;
+        g.fill(x1, y1, x2, y2, 0xFF1B1409);
+        g.drawBorder(x1, y1, x2 - x1, y2 - y1, 0xFFC9A24A);
+        g.drawBorder(x1 + 1, y1 + 1, x2 - x1 - 2, y2 - y1 - 2, 0xFF5A4520);
+        String имя = this.ветка.название();
+        g.drawCenteredTextWithShadow(this.textRenderer, имя, (x1 + x2) / 2, (y1 + y2) / 2 - 4, 0xFFFFD966);
     }
 
     private void связи(DrawContext g) {
@@ -325,7 +343,11 @@ extends Screen {
         RenderSystem.defaultBlendFunc();
         g.drawGuiTexture(ОПЫТ_ФОН, ox - 91, oy, 182, 5);
         boolean своя = BranchPoints.своя(this.ветка.id());
-        float доля = своя ? (float)SkillTiers.ступень(this.ветка.id()) / 5.0f : BoryaProgress.доля();
+        // Показываем заработанные очки ветки (неистраченные + покупки), а не
+        // «ступень»: она упиралась в 3, хотя узлов пять, и три очка всё ещё
+        // выглядели как первый уровень. Шкала — из пяти делений.
+        int заработано = своя ? Math.min(5, BranchPoints.заработано(this.ветка.id())) : BoryaProgress.заработано();
+        float доля = своя ? (float)заработано / 5.0f : BoryaProgress.доля();
         int пw = (int)Math.floor(182.0f * доля);
         if (пw > 0) {
             g.drawGuiTexture(ОПЫТ, 182, 5, 0, 0, ox - 91, oy, пw, 5);
@@ -335,7 +357,7 @@ extends Screen {
             String тк = "Очки: " + очки;
             g.drawText(this.textRenderer, тк, 353 - this.textRenderer.getWidth(тк), oy - 2, 8453920, true);
         }
-        String ур = String.valueOf(своя ? SkillTiers.ступень(this.ветка.id()) : BoryaProgress.заработано());
+        String ур = String.valueOf(заработано);
         int ux = ox - this.textRenderer.getWidth(ур) / 2 + 1;
         int uy = oy - 9;
         g.drawText(this.textRenderer, ур, ux + 1, uy, 0, false);

@@ -19,6 +19,7 @@ import net.donila.friend.task.ДругойМир;
 import net.donila.friend.task.Spots;
 import net.donila.friend.task.Teleport;
 import net.donila.friend.task.Уход;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -98,8 +99,36 @@ extends PersistentState {
     public static void register() {
         ServerPlayConnectionEvents.JOIN.register((связь, отправитель, сервер) -> Появление.вошёл(связь.getPlayer(), сервер));
         ServerPlayConnectionEvents.DISCONNECT.register((связь, сервер) -> ЗАГРУЖЕНЫ.remove(связь.getPlayer().getUuid()));
+        // Яйцо — обычный предмет и при смерти выпадает. Если игрок умер до
+        // призыва Бори (особенно в лаве), он оставался без яйца до перезахода.
+        // На респавне возвращаем яйцо, если Бори у игрока так и нет.
+        ServerPlayerEvents.AFTER_RESPAWN.register((старый, новый, жив) -> {
+            if (!жив && новый != null) {
+                Появление.послеСмерти(новый);
+            }
+        });
         PayloadTypeRegistry.playC2S().register(МирЗагружен.TYPE, МирЗагружен.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(МирЗагружен.TYPE, (знак, context) -> context.server().execute(() -> Появление.загрузился(context.player())));
+    }
+
+    private static void послеСмерти(ServerPlayerEntity игрок) {
+        MinecraftServer сервер = игрок.getServer();
+        if (сервер == null || игрок.isSpectator() || Уход.ушёл((World)игрок.getServerWorld())) {
+            return;
+        }
+        Появление память = Появление.память(сервер);
+        if (память.владельцы.containsKey(игрок.getUuid().toString())) {
+            return;
+        }
+        if (Появление.найтиПоХозяину(сервер, игрок.getUuid()) != null) {
+            return;
+        }
+        ItemStack яйцо = new ItemStack((ItemConvertible)net.donila.friend.item.ModItems.BORYA_EGG);
+        if (!игрок.getInventory().contains(яйцо)) {
+            игрок.getInventory().insertStack(яйцо);
+            игрок.sendMessage((net.minecraft.text.Text)net.minecraft.text.Text.literal("Боря: яйцо снова у тебя — можешь позвать меня."), false);
+            McFriend.LOGGER.info("Боря: яйцо возвращено после смерти игроку {}", игрок.getName().getString());
+        }
     }
 
     public static void загрузился(ServerPlayerEntity игрок) {
@@ -253,6 +282,36 @@ extends PersistentState {
         }
     }
 
+    /**
+     * Боря погиб по-настоящему (например, /kill или падение в бездну). Снимаем
+     * запись «у игрока есть Боря», иначе яйцо навсегда отвечает «Боря уже с
+     * тобой», хотя сущности в мире нет, и нового Борю можно получить только
+     * перезаходом в мир.
+     */
+    public static void забыть(BoryaEntity боря) {
+        MinecraftServer сервер = боря.getServer();
+        if (сервер == null) {
+            return;
+        }
+        Появление память = Появление.память(сервер);
+        String uuid = боря.getUuid().toString();
+        boolean изменено = память.владельцы.entrySet().removeIf(запись -> uuid.equals(запись.getValue()));
+        if (боря.хозяин() != null) {
+            String хозяин = боря.хозяин().toString();
+            if (uuid.equals(память.владельцы.get(хозяин))) {
+                память.владельцы.remove(хозяин);
+                изменено = true;
+            }
+            if (память.ждалБорю.remove(хозяин) != null) {
+                изменено = true;
+            }
+        }
+        if (изменено) {
+            память.markDirty();
+            McFriend.LOGGER.info("Боря: погиб по-настоящему, запись хозяина снята ({})", uuid);
+        }
+    }
+
     public static void закрепить(BoryaEntity боря, ServerPlayerEntity игрок) {
         боря.хозяин(игрок.getUuid());
         Появление память = Появление.память(игрок.getServer());
@@ -286,8 +345,9 @@ extends PersistentState {
         if (боря == null) {
             return null;
         }
-        боря.bag().setStack(35, new ItemStack((ItemConvertible)Items.DIRT, 64));
-        боря.bag().setStack(36, new ItemStack((ItemConvertible)Items.DIRT, 64));
+        // Раньше Боря появлялся с двумя стаками земли «на постройки». Игрок
+        // видел бесплатные блоки в инвентаре и жаловался, что Боря строит
+        // мосты из них на воде. Материалы он должен добывать/просить сам.
         боря.bag().setStack(27, КиркаХозяйки.новая());
         BlockPos я = игрок.getBlockPos();
         BlockPos место = Spots.near((BlockView)мир, Spots.of((World)мир), я, 2, 4, 4, 3, я, боря.getHeight());

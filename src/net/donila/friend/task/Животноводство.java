@@ -107,7 +107,7 @@ public final class Животноводство implements Task {
         }
         Remark.сказать(who, Lines.ЖИВОТНОВОДСТВО, this);
         long пауза = Math.max(50L, 200L - (long)уровень() * 30L);
-        int этап = SkillTiers.ступень("herd");
+        int этап = Math.max(1, SkillTiers.ступень("herd"));
         пауза = (long)((double)пауза * (1.0 - 0.2 * (этап - 1)));
         if (BranchPerks.есть("herd", "enchanted_golden_apple")) {
             пауза = (long)((double)пауза * 0.8);

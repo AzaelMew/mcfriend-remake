@@ -21,6 +21,7 @@ import net.minecraft.util.Hand;
 final class BoryaModel
 extends PlayerEntityModel<WalkerEntity> {
     private static final float РУКА_ВПЕРЁД = -0.8f;
+    private float доляКадра;
 
     BoryaModel(ModelPart корень) {
         super(корень, true);
@@ -29,6 +30,7 @@ extends PlayerEntityModel<WalkerEntity> {
     public void prepareMobModel(WalkerEntity who, float шаг, float размах, float доля) {
         this.rightArmPose = who.isUsingItem() && who.getActiveItem().isOf(Items.BOW) ? BipedEntityModel.ArmPose.BOW_AND_ARROW : BipedEntityModel.ArmPose.EMPTY;
         this.leftArmPose = who.isUsingItem() && who.getActiveHand() == Hand.OFF_HAND && who.getActiveItem().isOf(Items.SHIELD) ? BipedEntityModel.ArmPose.BLOCK : BipedEntityModel.ArmPose.EMPTY;
+        this.доляКадра = доля;
         super.animateModel(who, шаг, размах, доля);
     }
 
@@ -55,6 +57,13 @@ extends PlayerEntityModel<WalkerEntity> {
             this.leftArm.roll = 0.0f;
             this.leftSleeve.copyTransform(this.leftArm);
         }
+        // Анимации из Blockbench/Bedrock: idle, walk, attack, mine.
+        BoryaAnim.применить(this, who, время, this.доляКадра, шаг, размах);
+        // Рукава и штанины — отдельные части, повторяют трансформ конечностей.
+        this.rightSleeve.copyTransform(this.rightArm);
+        this.leftSleeve.copyTransform(this.leftArm);
+        this.rightPants.copyTransform(this.rightLeg);
+        this.leftPants.copyTransform(this.leftLeg);
     }
 }
 

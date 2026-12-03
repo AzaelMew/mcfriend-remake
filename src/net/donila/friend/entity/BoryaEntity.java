@@ -373,6 +373,9 @@ Speaks {
     private boolean домойПоКнопке;
     private boolean домойРазошлись;
     private boolean поздороваться;
+    // Сказал ли уже первую фразу. Иначе Боря здоровался как в первый раз при
+    // каждом входе в мир (issue #5).
+    private boolean здоровался;
     private boolean домДошёл;
     private long помощьНеНадо;
     private boolean былЗанят;
@@ -2548,6 +2551,14 @@ Speaks {
         this.поздороваться = да;
     }
 
+    public boolean здоровался() {
+        return this.здоровался;
+    }
+
+    public void здоровался(boolean да) {
+        this.здоровался = да;
+    }
+
     @Override
     protected boolean короткийПервый(BlockPos from, BlockPos where) {
         // Раньше короткий первый кусок брали только когда Боря догонял игрока.
@@ -2791,9 +2802,8 @@ Speaks {
         if (this.отказалиПроводить && this.getWorld().isDay()) {
             this.отказалиПроводить = false;
         }
-        if (this.switched(ЗА_МНОЙ) && Появление.первыеДни(this.getWorld())) {
-            this.flip(ЗА_МНОЙ, false);
-        }
+        // «Иди за мной» больше не сбрасывается в первый день (issue #5):
+        // кнопка теперь видна всегда, а привязь в первый день и так короткая.
         if (this.бросили && this.getWorld().isDay()) {
             this.бросили = false;
         }
@@ -3458,6 +3468,7 @@ Speaks {
         this.домойПоКнопке = nbt.getBoolean("ДомойПоКнопке");
         this.домойРазошлись = nbt.getBoolean("ДомойРазошлись");
         this.поздороваться = nbt.getBoolean("Поздороваться");
+        this.здоровался = nbt.getBoolean("Здоровался");
         this.былРядом = nbt.getBoolean("БылРядом");
         this.заМнойДалеко = nbt.getBoolean("ЗаМнойДалеко");
         this.пешкомПослеСмерти = nbt.getBoolean("ПешкомПослеСмерти");
@@ -3560,6 +3571,7 @@ Speaks {
         nbt.putBoolean("ДомойПоКнопке", this.домойПоКнопке);
         nbt.putBoolean("ДомойРазошлись", this.домойРазошлись);
         nbt.putBoolean("Поздороваться", this.поздороваться);
+        nbt.putBoolean("Здоровался", this.здоровался);
         nbt.putBoolean("БылРядом", this.былРядом);
         nbt.putBoolean("ЗаМнойДалеко", this.заМнойДалеко);
         nbt.putBoolean("ПешкомПослеСмерти", this.пешкомПослеСмерти);

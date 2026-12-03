@@ -113,12 +113,19 @@ extends PersistentState {
     }
 
     public static void поздороваться(BoryaEntity боря) {
+        // Первую фразу говорим один раз за жизнь Бори, а не при каждом входе
+        // в мир (issue #5). Флаг переживает перезапуск — хранится в NBT.
+        if (боря.здоровался()) {
+            боря.поздороваться(false);
+            return;
+        }
         if (!Lines.знаем(Lines.ПЕРВАЯ_ФРАЗА)) {
             боря.поздороваться(false);
             return;
         }
         for (PlayerEntity игрок : боря.getWorld().getPlayers()) {
             if (!игрок.isAlive() || игрок.isSpectator() || !Появление.загружен(игрок) || !Teleport.наЭкране(игрок, боря) || !Remark.сказать(боря, Lines.ПЕРВАЯ_ФРАЗА, null)) continue;
+            боря.здоровался(true);
             боря.поздороваться(false);
             McFriend.LOGGER.info("Боря: новый мир — ты меня увидел, первая фраза");
             return;

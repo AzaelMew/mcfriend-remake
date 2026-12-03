@@ -34,10 +34,12 @@ public final class SkillTiers {
     private static int сохранённая(String ветка) {
         WorldSkills п = WorldSkills.get();
         return switch (ветка) {
-            case "garden" -> Math.max(1, п.ступеньСада);
-            case "herd" -> Math.max(1, п.ступеньСтада);
-            case "friend" -> Math.max(1, п.ступеньДружбы);
-            case "build" -> Math.max(1, п.ступеньСтройки);
+            // Ступень от 0: ветку ещё не прокачивали. Экран проводит это как
+            // «0 очков / пустая шкала», а не фантомный «1» (issue #5).
+            case "garden" -> Math.max(0, п.ступеньСада);
+            case "herd" -> Math.max(0, п.ступеньСтада);
+            case "friend" -> Math.max(0, п.ступеньДружбы);
+            case "build" -> Math.max(0, п.ступеньСтройки);
             default -> 1;
         };
     }
@@ -67,7 +69,9 @@ public final class SkillTiers {
             Integer п = WorldSkills.get().ступеньБориПоказана;
             return Math.min(SkillTiers.ступень(ветка), п == null ? 1 : п);
         }
-        return SkillTiers.ступень(ветка);
+        // Эта ветка ещё не прокачана (ступаень == 0), но отрисовка узлов идёт
+        // по «показано» как индексу в списке ступеней — её не спускать ниже 1.
+        return Math.max(1, SkillTiers.ступень(ветка));
     }
 
     private static boolean своя(String ветка) {

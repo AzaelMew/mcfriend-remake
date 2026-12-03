@@ -127,7 +127,7 @@ public final class Земледелие implements Task {
             McFriend.LOGGER.info("Боря: грядки — {} в {}", убрал ? "убрал урожай/посадил" : "ничего", цель.toShortString());
         }
         long пауза = Math.max(30L, 80L - (long)уровень() * 10L);
-        int этап = SkillTiers.ступень("garden");
+        int этап = Math.max(1, SkillTiers.ступень("garden"));
         пауза = (long)((double)пауза * (1.0 - 0.2 * (этап - 1)));
         if (BranchPerks.есть("garden", "diamond_hoe")) {
             пауза = (long)((double)пауза * 0.8);

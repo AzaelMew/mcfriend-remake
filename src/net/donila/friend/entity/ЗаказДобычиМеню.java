@@ -45,10 +45,9 @@ public final class ЗаказДобычиМеню extends ScreenHandler {
         for (int i = 0; i < 9; ++i) {
             this.addSlot(new net.minecraft.screen.slot.Slot(твой, i, 8 + i * 18, 142));
         }
-        ItemStack вРуке = твой.getMainHandStack();
-        if (!вРуке.isEmpty() && вРуке.getItem() instanceof BlockItem) {
-            this.образец.setStack(0, вРуке.copyWithCount(1));
-        }
+        // Дуп-эксплойт (issue #5): раньше сюда копировался блок из главной руки
+        // не снимая его — каждое открытие окна давало +1 предмет. Больше не копируем;
+        // образец кладётся в слот вручную.
     }
 
     public boolean естьОбразец() {

@@ -29,3 +29,7 @@ publish/*.zip
 
 # Локальные настройки лаунчера
 launcher-backup/
+
+# Python
+__pycache__/
+*.pyc

@@ -5,12 +5,12 @@ import java.util.Iterator;
 import java.util.List;
 import net.donila.friend.entity.BoryaEntity;
 import net.donila.friend.home.Placed;
+import net.donila.friend.move.Breaking;
 import net.donila.friend.talk.Lines;
 import net.donila.friend.talk.Remark;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.inventory.Inventory;
 import net.minecraft.inventory.SimpleInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
@@ -27,6 +27,11 @@ public final class ДобычаПоЗаказу implements Task {
     // заметный лаг-спайк, 8k — всё ещё тяжёлый тик. 1500 позиций укладываются
     // в доли миллисекунды, а нужные блоки обычно находятся в первых сотнях.
     private static final int СКАНИРОВАНИЕ_ЗА_ТИК = 1500;
+    // Сколько тиков заказ может висеть без единого выкопанного блока, прежде
+    // чем Боря честно сдастся. Раньше недостижимые цели гонялись по кругу и
+    // «добывает по заказу» висело вечно (issue #5).
+    private static final long ПРЕДЕЛ_БЕЗ_ДОБЫЧИ = 3600L;
+
     private Iterator<BlockPos> сканер;
     private final List<BlockPos> цели = new ArrayList<BlockPos>();
     private long следующая = -1L;
@@ -34,6 +39,10 @@ public final class ДобычаПоЗаказу implements Task {
     private long дойтиДо = -1L;
     private BlockPos цельПлан;
     private int trip = -1;
+    private BlockPos бью;
+    private double сделано;
+    private int взмах;
+    private long последнийДобыт;
 
     @Override
     public String name() {
@@ -58,10 +67,19 @@ public final class ДобычаПоЗаказу implements Task {
         this.цельПлан = null;
         this.дойтиДо = -1L;
         this.trip = -1;
+        this.бью = null;
+        this.сделано = 0.0;
+        this.взмах = 0;
+        this.следующая = -1L;
+        this.последнийДобыт = who.getWorld().getTime();
     }
 
     @Override
     public void end(BoryaEntity who) {
+        if (who.getWorld() instanceof ServerWorld мир && this.бью != null) {
+            мир.setBlockBreakingInfo(who.getId(), this.бью, -1);
+        }
+        this.бью = null;
         who.stop();
         this.цельПлан = null;
         this.дойтиДо = -1L;
@@ -80,10 +98,13 @@ public final class ДобычаПоЗаказу implements Task {
             return;
         }
         long сейчас = мир.getTime();
-        if (сейчас < this.следующая) {
+        // Заказ не может длиться бесконечно: если за отведённое время Боря так
+        // и не выкопал ни одного блока — сдаёмся, а не стоим афк (issue #5).
+        if (сейчас - this.последнийДобыт > ПРЕДЕЛ_БЕЗ_ДОБЫЧИ) {
+            Remark.сказать(who, Lines.ЗАКАЗ_НЕТ, null);
+            заказ.сбросить();
             return;
         }
-        this.следующая = сейчас + 4L;
         Block нужный = ДобычаПоЗаказу.блок(заказ.блок());
         if (нужный == null || нужный == Blocks.AIR) {
             Remark.сказать(who, Lines.ЗАКАЗ_НЕ_ЗНАЮ, null);
@@ -91,18 +112,25 @@ public final class ДобычаПоЗаказу implements Task {
             return;
         }
         if (this.цели.isEmpty()) {
-            this.искать(who, мир, нужный);
-        }
-        if (this.цели.isEmpty()) {
-            if (this.сканер == null || !this.сканер.hasNext()) {
-                Remark.сказать(who, Lines.ЗАКАЗ_НЕТ, null);
-                заказ.сбросить();
+            // Скан держим раз в 4 тика, а копание идёт каждый тик — иначе
+            // прогресс разрушения растягивается вчетверо.
+            if (сейчас < this.следующая) {
+                return;
             }
-            return;
+            this.следующая = сейчас + 4L;
+            this.искать(who, мир, нужный);
+            if (this.цели.isEmpty()) {
+                if (this.сканер == null || !this.сканер.hasNext()) {
+                    Remark.сказать(who, Lines.ЗАКАЗ_НЕТ, null);
+                    заказ.сбросить();
+                }
+                return;
+            }
         }
         BlockPos цель = this.цели.get(0);
         if (мир.getBlockState(цель).getBlock() != нужный) {
             this.цели.remove(0);
+            this.сброситьУдар();
             return;
         }
         if (!(who.squaredDistanceTo(Vec3d.ofCenter(цель)) <= 16.0)) {
@@ -114,12 +142,21 @@ public final class ДобычаПоЗаказу implements Task {
             // над ним вечно: через минуту выкидываем цель и ищем следующую.
             if (сейчас > this.дойтиДо) {
                 this.цели.remove(0);
+                this.сброситьУдар();
                 this.цельПлан = null;
                 this.дойтиДо = -1L;
                 return;
             }
             if (this.trip < 0 || who.trip() != this.trip || сейчас > this.идтиДо) {
-                who.WalkTo(цель);
+                // WalkTo вернул false — дороги нет. Не ждём таймаут, сразу
+                // пробуем следующий блок.
+                if (!who.WalkTo(цель)) {
+                    this.цели.remove(0);
+                    this.сброситьУдар();
+                    this.цельПлан = null;
+                    this.дойтиДо = -1L;
+                    return;
+                }
                 this.trip = who.trip();
                 this.идтиДо = сейчас + 600L;
             }
@@ -128,20 +165,55 @@ public final class ДобычаПоЗаказу implements Task {
         this.цельПлан = null;
         this.дойтиДо = -1L;
         BlockState состояние = мир.getBlockState(цель);
-        ItemStack инструмент = ДобычаПоЗаказу.инструмент(who, состояние);
+        if (!Breaking.breakable(мир, цель, состояние)) {
+            this.цели.remove(0);
+            this.сброситьУдар();
+            return;
+        }
+        if (!цель.equals(this.бью)) {
+            this.бью = цель;
+            this.сделано = 0.0;
+            this.взмах = 0;
+            who.инструментДля(состояние);
+        }
+        ItemStack инструмент = who.getMainHandStack();
+        // Без подходящего инструмента блок не даст дропа — не гробим его зря.
+        if (!Breaking.сДобычей(состояние, инструмент)) {
+            this.цели.remove(0);
+            this.сброситьУдар();
+            return;
+        }
+        who.копаетДелом();
+        if (this.взмах++ % 6 == 0) {
+            who.swingHand(Hand.MAIN_HAND);
+        }
+        double тиков = Math.max(1.0, Breaking.ticksКакНаЗемле(мир, цель, состояние, who));
+        this.сделано += 1.0 / тиков;
+        мир.setBlockBreakingInfo(who.getId(), цель, Math.min(9, (int)(this.сделано * 10.0)));
+        if (this.сделано < 1.0) {
+            return;
+        }
+        мир.setBlockBreakingInfo(who.getId(), цель, -1);
+        this.сброситьУдар();
         for (ItemStack дроп : Block.getDroppedStacks(состояние, мир, цель, null, who, инструмент)) {
             if (!(who.bag() instanceof SimpleInventory мешок) || !мешок.addStack(дроп).isEmpty()) {
                 net.donila.friend.drop.Toss.подНоги(who, дроп, Vec3d.ofCenter(цель));
             }
         }
-        who.swingHand(Hand.MAIN_HAND);
         мир.breakBlock(цель, false, (net.minecraft.entity.Entity)who);
         this.цели.remove(0);
         заказ.добыл(1);
+        this.последнийДобыт = сейчас;
         if (!заказ.активен()) {
             Remark.сказать(who, Lines.ЗАКАЗ_ГОТОВО, null);
             who.stop();
         }
+    }
+
+    private void сброситьУдар() {
+        this.бью = null;
+        this.сделано = 0.0;
+        this.взмах = 0;
     }
 
     private void начатьПоиск(BoryaEntity who) {
@@ -170,25 +242,6 @@ public final class ДобычаПоЗаказу implements Task {
         if (!this.цели.isEmpty()) {
             this.цели.sort(java.util.Comparator.comparingDouble(п -> п.getSquaredDistance(who.getBlockPos())));
         }
-    }
-
-    /**
-     * Подходящий инструмент из мешка. Раньше дроп считался с пустой рукой,
-     * поэтому камень, руда и прочие блоки «добывались», но ничего не падало.
-     */
-    private static ItemStack инструмент(BoryaEntity who, BlockState состояние) {
-        ItemStack рука = who.getMainHandStack();
-        if (!рука.isEmpty() && рука.isSuitableFor(состояние)) {
-            return рука;
-        }
-        Inventory мешок = who.bag();
-        for (int i = 0; i < мешок.size(); ++i) {
-            ItemStack вещь = мешок.getStack(i);
-            if (!вещь.isEmpty() && вещь.isSuitableFor(состояние)) {
-                return вещь;
-            }
-        }
-        return рука;
     }
 
     private static Block блок(String id) {

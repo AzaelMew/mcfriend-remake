@@ -276,6 +276,9 @@ extends PathAwareEntity {
     private static final int БЕРЕГ_БЛОКОВ = 40;
     private static final int БЕРЕГ_КЛЕТОК = 6000;
     private long берегИскатьВ;
+    // Сколько тиков подряд Боря стоит в воде почти без движения. Нужно, чтобы
+    // вылезать на берег, даже когда у него есть активный маршрут (issue #5).
+    private long вВодеС = -1L;
     private static final double ИЗ_ВОДЫ_ОТ_ЗЛЫХ = 8.0;
     public static volatile int СПОСОБ_ЗЛЫЕ;
     private static final double ТРЕВОГА = 10.0;
@@ -3367,7 +3370,24 @@ extends PathAwareEntity {
             this.flee("огонь ближе трёх клеток");
             return;
         }
-        if (!going && this.water()) {
+        // В воде, но почти не двигаюсь — значит не плыву, а застрял (например,
+        // меня столкнули в пруд). Тогда ищем берег, даже если есть маршрут:
+        // иначе «строит маршрут» висит вечно, а Боря не вылезает (issue #5).
+        boolean застрялВВоде = false;
+        if (this.isTouchingWater()) {
+            Vec3d v = this.getVelocity();
+            if (v.x * v.x + v.z * v.z < 0.0025) {
+                if (this.вВодеС < 0) {
+                    this.вВодеС = this.age;
+                }
+                застрялВВоде = this.age - this.вВодеС > 60;
+            } else {
+                this.вВодеС = -1L;
+            }
+        } else {
+            this.вВодеС = -1L;
+        }
+        if ((!going || застрялВВоде) && this.water()) {
             return;
         }
         if (going && this.flooded()) {

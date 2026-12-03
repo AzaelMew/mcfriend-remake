@@ -9,7 +9,9 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.screen.slot.Slot;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 @Environment(value = EnvType.CLIENT)
 public final class ЗаказДобычиScreen extends HandledScreen<ЗаказДобычиМеню> {
@@ -44,6 +46,24 @@ public final class ЗаказДобычиScreen extends HandledScreen<Заказ
     protected void drawBackground(DrawContext context, float delta, int mouseX, int mouseY) {
         context.fill(this.x, this.y, this.x + ШИРИНА, this.y + ВЫСОТА, 0xC8101010);
         context.drawBorder(this.x, this.y, ШИРИНА, ВЫСОТА, 0xFFB89040);
+        // Раньше фон рисовался простой заливкой, поэтому слот-образец был
+        // невидим до наведения. Теперь у каждого слота есть ванильная рамка.
+        Identifier слот = Identifier.ofVanilla("container/slot");
+        for (Slot с : this.handler.slots) {
+            context.drawGuiTexture(слот, this.x + с.x - 1, this.y + с.y - 1, 18, 18);
+        }
+        context.drawTextWithShadow(this.textRenderer, Text.literal("Образец"), this.x + 128, this.y + 24, 0xAAAAAA);
+        // Кнопки раньше были только в mouseClicked — на экране их не было
+        // видно вообще. Рисуем обычные прямоугольники с подписями.
+        ЗаказДобычиScreen.кнопка(context, this.textRenderer, this.x + 8, this.y + 70, 72, "Начать", mouseX, mouseY);
+        ЗаказДобычиScreen.кнопка(context, this.textRenderer, this.x + 92, this.y + 70, 72, "Отмена", mouseX, mouseY);
+    }
+
+    private static void кнопка(DrawContext context, net.minecraft.client.font.TextRenderer шрифт, int x, int y, int ш, String текст, int мышьX, int мышьY) {
+        boolean над = мышьX >= x && мышьX < x + ш && мышьY >= y && мышьY < y + 20;
+        context.fill(x, y, x + ш, y + 20, над ? 0xFF5A4A28 : 0xFF3A3020);
+        context.drawBorder(x, y, ш, 20, 0xFFB89040);
+        context.drawCenteredTextWithShadow(шрифт, Text.literal(текст), x + ш / 2, y + 6, над ? 0xFFFFA0 : 0xFFFFFF);
     }
 
     @Override
@@ -65,7 +85,9 @@ public final class ЗаказДобычиScreen extends HandledScreen<Заказ
         int ky = this.y + 70;
         int kx2 = this.x + 92;
         if (mouseX >= kx && mouseX < kx + 72 && mouseY >= ky && mouseY < ky + 20) {
-            String блок = this.блокПоле.getText().trim();
+            // Если в слоте лежит образец, он важнее текстового поля: игрок
+            // мог не успеть увидеть, как поле перезаписалось.
+            String блок = this.handler.естьОбразец() ? this.handler.блок() : this.блокПоле.getText().trim();
             if (блок.isEmpty()) {
                 блок = "stone";
             }

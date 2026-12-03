@@ -10,6 +10,7 @@ import net.donila.friend.talk.Remark;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.inventory.Inventory;
 import net.minecraft.inventory.SimpleInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
@@ -30,6 +31,8 @@ public final class ДобычаПоЗаказу implements Task {
     private final List<BlockPos> цели = new ArrayList<BlockPos>();
     private long следующая = -1L;
     private long идтиДо = -1L;
+    private long дойтиДо = -1L;
+    private BlockPos цельПлан;
     private int trip = -1;
 
     @Override
@@ -52,12 +55,16 @@ public final class ДобычаПоЗаказу implements Task {
     public void begin(BoryaEntity who) {
         this.начатьПоиск(who);
         this.цели.clear();
+        this.цельПлан = null;
+        this.дойтиДо = -1L;
         this.trip = -1;
     }
 
     @Override
     public void end(BoryaEntity who) {
         who.stop();
+        this.цельПлан = null;
+        this.дойтиДо = -1L;
         this.trip = -1;
     }
 
@@ -99,6 +106,18 @@ public final class ДобычаПоЗаказу implements Task {
             return;
         }
         if (!(who.squaredDistanceTo(Vec3d.ofCenter(цель)) <= 16.0)) {
+            if (!цель.equals(this.цельПлан)) {
+                this.цельПлан = цель;
+                this.дойтиДо = сейчас + 1200L;
+            }
+            // Если блок недостижим (в стене, под лавой, за забором), не стоим
+            // над ним вечно: через минуту выкидываем цель и ищем следующую.
+            if (сейчас > this.дойтиДо) {
+                this.цели.remove(0);
+                this.цельПлан = null;
+                this.дойтиДо = -1L;
+                return;
+            }
             if (this.trip < 0 || who.trip() != this.trip || сейчас > this.идтиДо) {
                 who.WalkTo(цель);
                 this.trip = who.trip();
@@ -106,8 +125,11 @@ public final class ДобычаПоЗаказу implements Task {
             }
             return;
         }
+        this.цельПлан = null;
+        this.дойтиДо = -1L;
         BlockState состояние = мир.getBlockState(цель);
-        for (ItemStack дроп : Block.getDroppedStacks(состояние, мир, цель, null, who, ItemStack.EMPTY)) {
+        ItemStack инструмент = ДобычаПоЗаказу.инструмент(who, состояние);
+        for (ItemStack дроп : Block.getDroppedStacks(состояние, мир, цель, null, who, инструмент)) {
             if (!(who.bag() instanceof SimpleInventory мешок) || !мешок.addStack(дроп).isEmpty()) {
                 net.donila.friend.drop.Toss.подНоги(who, дроп, Vec3d.ofCenter(цель));
             }
@@ -148,6 +170,25 @@ public final class ДобычаПоЗаказу implements Task {
         if (!this.цели.isEmpty()) {
             this.цели.sort(java.util.Comparator.comparingDouble(п -> п.getSquaredDistance(who.getBlockPos())));
         }
+    }
+
+    /**
+     * Подходящий инструмент из мешка. Раньше дроп считался с пустой рукой,
+     * поэтому камень, руда и прочие блоки «добывались», но ничего не падало.
+     */
+    private static ItemStack инструмент(BoryaEntity who, BlockState состояние) {
+        ItemStack рука = who.getMainHandStack();
+        if (!рука.isEmpty() && рука.isSuitableFor(состояние)) {
+            return рука;
+        }
+        Inventory мешок = who.bag();
+        for (int i = 0; i < мешок.size(); ++i) {
+            ItemStack вещь = мешок.getStack(i);
+            if (!вещь.isEmpty() && вещь.isSuitableFor(состояние)) {
+                return вещь;
+            }
+        }
+        return рука;
     }
 
     private static Block блок(String id) {

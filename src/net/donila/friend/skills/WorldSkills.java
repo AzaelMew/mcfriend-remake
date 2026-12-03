@@ -76,7 +76,23 @@ extends PersistentState {
         if (СТЕНД) {
             п.открытые = ИНСТРУМЕНТЫ_НА_СТЕНДЕ;
         }
+        п.стартовые();
         return п;
+    }
+
+    /**
+     * Первая ступень «Строительства» — не покупка, а стартовое умение:
+     * иначе ветка показывала «Можно взять — нужно очко», хотя первое очко
+     * даётся только за готовую постройку. Остальные ступени покупаются.
+     */
+    private void стартовые() {
+        if (this.открытые.contains("build.oak_log")) {
+            return;
+        }
+        ArrayList<String> новые = new ArrayList<String>(this.открытые);
+        новые.add("build.oak_log");
+        this.открытые = List.copyOf(новые);
+        this.изменено();
     }
 
     public static WorldSkills get() {
@@ -97,6 +113,7 @@ extends PersistentState {
 
     private static void открыт(ServerWorld мир) {
         сейчас = (WorldSkills)мир.getPersistentStateManager().getOrCreate(FACTORY, ИМЯ);
+        сейчас.стартовые();
     }
 
     void изменено() {

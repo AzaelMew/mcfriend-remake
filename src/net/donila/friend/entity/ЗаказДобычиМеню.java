@@ -31,7 +31,7 @@ public final class ЗаказДобычиМеню extends ScreenHandler {
     public ЗаказДобычиМеню(int id, PlayerInventory твой, BoryaEntity боря) {
         super(ТИП, id);
         this.боря = боря;
-        this.addSlot(new net.minecraft.screen.slot.Slot(this.образец, 0, 80, 35) {
+        this.addSlot(new net.minecraft.screen.slot.Slot(this.образец, 0, 148, 35) {
             @Override
             public boolean canInsert(ItemStack stack) {
                 return stack.getItem() instanceof BlockItem;

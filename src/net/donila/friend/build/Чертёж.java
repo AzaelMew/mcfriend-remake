@@ -1,6 +1,7 @@
 package net.donila.friend.build;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +18,7 @@ import net.minecraft.util.math.BlockPos;
  */
 public final class Чертёж {
     public enum Вид {
-        ФАРМА("фарма"),
+        ФАРМА("ферма"),
         ДОМ("дом"),
         ТОРГ("торг");
 
@@ -28,8 +29,11 @@ public final class Чертёж {
         }
 
         public static Вид из(String ключ) {
+            // «фарма» и «ферму» оставлены синонимами, чтобы старые команды
+            // и подсказки продолжали работать.
+            String слово = "ферму".equalsIgnoreCase(ключ) || "фарма".equalsIgnoreCase(ключ) ? "ферма" : ключ;
             for (Вид в : values()) {
-                if (в.ключ.equalsIgnoreCase(ключ)) {
+                if (в.ключ.equalsIgnoreCase(слово)) {
                     return в;
                 }
             }
@@ -57,7 +61,7 @@ public final class Чертёж {
                 сбор.merge(э.ресурс(), Integer.valueOf(1), Integer::sum);
             }
         }
-        this.цена = Map.copyOf(сбор);
+        this.цена = Collections.unmodifiableMap(new LinkedHashMap<Item, Integer>(сбор));
     }
 
     public Вид вид() {

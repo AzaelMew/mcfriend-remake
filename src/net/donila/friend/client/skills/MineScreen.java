@@ -1896,9 +1896,6 @@ extends Screen {
         for (String string : this.перенос(n.даёт())) {
             стр.add(new FightScreen.Строка(string, 0x55FFFF));
         }
-        if ("сам".equals(n.id())) {
-            стр.add(new FightScreen.Строка("Пока очень забаговано", 0xFF5555));
-        }
         if ((в = this.вид(n)) == Вид.ЕСТЬ || this.взятие != null && this.взятие.n == n) {
             стр.add(new FightScreen.Строка("Взято", 0x55FF55));
         } else if (MineScreen.кирка(n)) {

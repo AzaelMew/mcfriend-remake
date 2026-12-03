@@ -1,5 +1,6 @@
 package net.donila.friend.build;
 
+import java.util.Map;
 import java.util.UUID;
 import net.donila.friend.box.Box;
 import net.donila.friend.entity.BoryaEntity;
@@ -9,13 +10,14 @@ import net.minecraft.block.BarrelBlock;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ChestBlock;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.Item;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 
-/** Команда заказа постройки: /строй фарма|дом|торг, /строй стоп. */
+/** Команда заказа постройки: /строй ферма|ферму|фарма|дом|торг, /строй стоп. */
 public final class СтройкаКоманда {
     private СтройкаКоманда() {
     }
@@ -31,6 +33,10 @@ public final class СтройкаКоманда {
                 .then(CommandManager.literal("торг")
                     .executes(c -> СтройкаКоманда.заказать(c.getSource(), "торг")))
                 .then(CommandManager.literal("фарма")
+                    .executes(c -> СтройкаКоманда.заказать(c.getSource(), "фарма")))
+                .then(CommandManager.literal("ферма")
+                    .executes(c -> СтройкаКоманда.заказать(c.getSource(), "фарма")))
+                .then(CommandManager.literal("ферму")
                     .executes(c -> СтройкаКоманда.заказать(c.getSource(), "фарма")))
                 .then(CommandManager.literal("стоп")
                     .executes(c -> СтройкаКоманда.заказать(c.getSource(), "стоп")))));
@@ -53,7 +59,7 @@ public final class СтройкаКоманда {
         }
         Чертёж.Вид вид = Чертёж.Вид.из(слово);
         if (вид == null) {
-            источник.sendMessage(Text.literal("Такого чертежа нет: фарма, дом или торг."));
+            источник.sendMessage(Text.literal("Такого чертежа нет: ферма (фарма), дом или торг."));
             return 0;
         }
         BoryaEntity боря = СтройкаКоманда.свой(мир, игрок.getUuid());
@@ -65,13 +71,13 @@ public final class СтройкаКоманда {
             источник.sendMessage(Text.literal("Боря ещё достраивает прошлую постройку. '/строй стоп' — отменить."));
             return 0;
         }
+        Чертёж чертёж = Чертёж.of(вид);
         BlockPos сундук = СтройкаКоманда.сундук(мир, игрок.getBlockPos());
         if (сундук == null) {
-            источник.sendMessage(Text.literal("Положи рядом сундук с материалами (в радиусе 10 блоков)."));
+            источник.sendMessage(Text.literal("Положи рядом сундук с материалами (в радиусе 10 блоков). Нужно для «" + вид.ключ + "»: " + СтройкаКоманда.материалы(чертёж)));
             return 0;
         }
         BlockPos место = игрок.getBlockPos().up().offset(игрок.getHorizontalFacing(), 4);
-        Чертёж чертёж = Чертёж.of(вид);
         for (Чертёж.Элемент э : чертёж.элементы()) {
             BlockPos где = место.add(э.смещение());
             BlockState состояние = мир.getBlockState(где);
@@ -81,8 +87,20 @@ public final class СтройкаКоманда {
             }
         }
         боря.стройки().заказать(new Проект(вид, место, сундук, игрок.getUuid()));
-        источник.sendMessage(Text.literal("Боря начал строить: " + вид.ключ + ". Материалы берёт из сундука."));
+        источник.sendMessage(Text.literal("Боря начал строить: " + вид.ключ + ". Нужно: " + СтройкаКоманда.материалы(чертёж) + ". Материалы берёт из сундука."));
         return 1;
+    }
+
+    /** Список материалов чертежа — чтобы игрок заранее знал, что класть в сундук. */
+    private static String материалы(Чертёж чертёж) {
+        StringBuilder список = new StringBuilder();
+        for (Map.Entry<Item, Integer> пара : чертёж.цена().entrySet()) {
+            if (список.length() > 0) {
+                список.append(", ");
+            }
+            список.append(пара.getKey().getName().getString()).append(" ×").append(пара.getValue());
+        }
+        return список.length() == 0 ? "ничего" : список.toString();
     }
 
     private static BoryaEntity свой(ServerWorld мир, UUID ids) {

@@ -56,7 +56,7 @@ final class Branches {
         узлы.add(new Узел(BoryaSkills.ЗАЩИТА, 3, 1, Вид.МОЖНО, new ItemStack((ItemConvertible)Items.IRON_CHESTPLATE), -1.0f, -2.0f, -11.0f, 13.0f, List.of(), true, Знак.НИЧЕГО, "Толстая шерсть", "Боря получает на 25 % меньше урона.", null));
         узлы.add(new Узел(BoryaSkills.ПОДАРКИ, 3, 4, Вид.МОЖНО, new ItemStack((ItemConvertible)Items.POPPY), -1.0f, -2.0f, -11.0f, 13.0f, List.of(), true, Знак.НИЧЕГО, "Щедрый", "Боря дарит подарки вдвое чаще.", null));
         узлы.add(new Узел(BoryaSkills.РЫБАЛКА, 2, 2, Вид.МОЖНО, new ItemStack((ItemConvertible)Items.FISHING_ROD), -1.0f, -2.0f, -11.0f, 13.0f, List.of(), true, Знак.НИЧЕГО, "Рыбалка", "Боря научится ловить рыбу и приносить её тебе.", null));
-        узлы.add(new Узел(BoryaSkills.ДОЗОР, 2, 4, Вид.МОЖНО, new ItemStack((ItemConvertible)Items.SHIELD), -1.0f, -2.0f, -11.0f, 13.0f, List.of(), true, Знак.НИЧЕГО, "Ночной дозор", "Боря будет ходить кругами у дома ночью и пугать злых.", null));
+        узлы.add(new Узел(BoryaSkills.ДОЗОР, 2, 4, Вид.МОЖНО, new ItemStack((ItemConvertible)Items.SHIELD), -1.0f, -2.0f, -11.0f, 13.0f, List.of(), true, Знак.НИЧЕГО, "Ночной дозор", "Ночью Боря ходит кругами у дома и отпугивает злых мобов. Когда ты ложишься спать, он идёт к своей кровати следом.", null));
         БОРЯ = new Ветка("borya", "Боря", McFriend.id("textures/gui/skills/branch_borya.png"), List.copyOf(узлы), List.of("Инструменты", "Ловкость", "Выносливость", "Мешок"), Set.of());
     }
 

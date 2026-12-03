@@ -286,6 +286,12 @@ implements Task {
             return false;
         }
         double сыт = Поесть.сытость(who);
+        // «Ходи за мной» важнее будничной охоты: раньше голод ранга 11
+        // перебивал Follow ранга 10, и Боря убегал есть вопреки команде.
+        // Голодный до 2 квадратиков всё равно идёт есть.
+        if (who.switched("ходить за мной") && сыт >= 2.0) {
+            return false;
+        }
         this.отложенное(who);
         this.попутно(who, мир, сыт);
         if (who.голод().кусочекДали() != null) {
@@ -565,7 +571,9 @@ implements Task {
 
     @Override
     public boolean done(BoryaEntity who) {
-        return this.кончил;
+        return this.кончил
+            || who.ordered()
+            || who.switched("ходить за мной") && Поесть.сытость(who) >= 2.0;
     }
 
     @Override
@@ -1096,6 +1104,9 @@ implements Task {
                 this.вВоде.remove(a.getUuid());
             }
             if (d > ближе || this.недостать.containsKey(a.getUuid()) || this.вЗагоне(мир, a, сейчас)) continue;
+            // Не видим зверя сквозь стены: раньше Боря «охотился» на мобов
+            // за блоками, будто у него рентген.
+            if (!who.canSee(a)) continue;
             лучший = a;
             ближе = d;
         }

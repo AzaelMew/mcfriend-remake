@@ -3,7 +3,7 @@
 ## Что это
 
 Fabric-мод для Minecraft 1.21.1 (Java 21) от автора **DoNila**.
-`fabric.mod.json`: id `mcfriend`, версия **1.4.1**, название «Боря».
+`fabric.mod.json`: id `mcfriend`, версия **1.5.0**, название «Боря».
 Лицензия: **All-Rights-Reserved**, но автор разрешил сообществу дописывать
 и портировать мод без монетизации — см. `docs/AUTHOR_PERMISSION.md`.
 

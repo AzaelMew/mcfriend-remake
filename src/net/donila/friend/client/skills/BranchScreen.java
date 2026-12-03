@@ -7,7 +7,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import net.donila.friend.McFriend;
 import net.donila.friend.client.skills.Branches;
@@ -348,7 +347,9 @@ extends Screen {
 
     private String предыдущий(Branches.Узел n) {
         Branches.Узел пред = this.узел(n.ряд(), n.ст() - 1);
-        return пред == null ? "" : пред.имя().toLowerCase(Locale.ROOT);
+        // Не понижаем регистр: в «Дружбе» римские цифры должны оставаться
+        // заглавными — «Сначала: Сердце II», как и название ступени.
+        return пред == null ? "" : пред.имя();
     }
 
     /**
@@ -391,9 +392,21 @@ extends Screen {
         } else if (!this.можно(n)) {
             как = new FightScreen.Строка("Сначала: " + this.предыдущий(n), 0x8A8A8A);
         } else {
-            как = new FightScreen.Строка("Можно взять — нужно очко", 0xFFAA00);
-            как.хвост = "твое";
-            как.хвост2 = ". Нагибайся";
+            int очки = BranchPoints.своя(this.ветка.id()) ? BranchPoints.очки(this.ветка.id()) : BoryaProgress.очки();
+            if (очки <= 0) {
+                String чем = switch (this.ветка.id()) {
+                    case "build" -> "закончи постройку";
+                    case "friend" -> "побудь рядом с Борей";
+                    case "garden" -> "поработай на грядках";
+                    case "herd" -> "покорми зверей";
+                    default -> "заработай его делом ветки";
+                };
+                как = new FightScreen.Строка("Нужно очко — " + чем, 0xFFAA00);
+            } else {
+                как = new FightScreen.Строка("Можно взять — нужно очко", 0xFFAA00);
+                как.хвост = "твое";
+                как.хвост2 = ". Нагибайся";
+            }
         }
         ArrayList<FightScreen.Строка> стр = new ArrayList<FightScreen.Строка>();
         стр.add(new FightScreen.Строка(n.имя(), 0xFFFFFF));
@@ -401,6 +414,14 @@ extends Screen {
         // и уезжали за край экрана — переносим по словам.
         for (net.minecraft.text.OrderedText кусок : this.textRenderer.wrapLines(Text.literal(n.что()), 220)) {
             стр.add(new FightScreen.Строка(BranchScreen.строка(кусок), 0xAAAAAA));
+        }
+        // В ветке Бори навыки идут по рядам, но сами ряды друг от друга
+        // независимы: «Защита» не требует «Инструментов». Игроки этого
+        // не понимали и думали, что всё надо качать строго по порядку.
+        if ("borya".equals(this.ветка.id())) {
+            for (net.minecraft.text.OrderedText кусок : this.textRenderer.wrapLines(Text.literal("Ряды независимы — любой можно начинать первым."), 220)) {
+                стр.add(new FightScreen.Строка(BranchScreen.строка(кусок), 0x7A7A7A));
+            }
         }
         стр.add(как);
         return стр;

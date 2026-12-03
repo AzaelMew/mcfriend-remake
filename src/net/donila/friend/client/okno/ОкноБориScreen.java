@@ -576,9 +576,12 @@ implements ScreenHandlerProvider<ОкноБори> {
                 g.drawText(this.textRenderer, (OrderedText)строки.get(i), тx, ty + i * 10, -1, true);
             }
         }
-        this.полоса(g, СЕРДЦЕ, 112, ОкноБориScreen.доля(с.здоровье(), с.здоровьеИз()), -2086872, -38310, -7466992);
-        this.полоса(g, ЕДА, 131, ОкноБориScreen.доля(с.сытость(), с.сытостьИз()), -1010146, -15254, -6663672);
-        this.полоса(g, МОЛНИЯ, 150, ОкноБориScreen.доля(с.силы(), с.силыИз()), -13719312, -7415553, -15442278);
+        // Здоровье — по одному квадратику на 2 HP: с «Долгожителем» (+4 сердца)
+        // шкала становится длиннее, а не остаётся теми же 10 квадратиками.
+        int сердца = Math.max(10, Math.round(с.здоровьеИз() / 2.0f));
+        this.полоса(g, СЕРДЦЕ, 112, ОкноБориScreen.доля(с.здоровье(), с.здоровьеИз()), -2086872, -38310, -7466992, сердца);
+        this.полоса(g, ЕДА, 131, ОкноБориScreen.доля(с.сытость(), с.сытостьИз()), -1010146, -15254, -6663672, 10);
+        this.полоса(g, МОЛНИЯ, 150, ОкноБориScreen.доля(с.силы(), с.силыИз()), -13719312, -7415553, -15442278, 10);
         if (с.блоки() >= 0.0f) {
             int ny = 188;
             this.вещь(g, new ItemStack((ItemConvertible)Items.DIRT), x, ny, 1.0f);
@@ -635,16 +638,18 @@ implements ScreenHandlerProvider<ОкноБори> {
         return из <= 0.0f ? 0.0f : Math.max(0.0f, Math.min(1.0f, сколько / из));
     }
 
-    private void полоса(DrawContext g, Identifier значок, int y, float доля, int цвет, int свет, int тень) {
+    private void полоса(DrawContext g, Identifier значок, int y, float доля, int цвет, int свет, int тень, int сегментов) {
         int x = 208;
         RenderSystem.enableBlend();
         g.drawGuiTexture(значок, x, y, 18, 18);
-        int полных = доля <= 0.0f ? 0 : Math.max(1, Math.round(доля * 10.0f));
+        int n = Math.max(1, сегментов);
+        int полных = доля <= 0.0f ? 0 : Math.max(1, Math.round(доля * (float)n));
         int px = x + 24;
         int py = y + 4;
-        for (int i = 0; i < 10; ++i) {
-            int x1 = px + i * 12;
-            int x2 = x1 + 12 - 1;
+        int часть = Math.max(4, Math.min(12, (348 - px) / n));
+        for (int i = 0; i < n; ++i) {
+            int x1 = px + i * часть;
+            int x2 = x1 + часть - 1;
             g.fill(x1, py, x2, py + 10, -16119286);
             if (i < полных) {
                 g.fill(x1 + 1, py + 1, x2 - 1, py + 9, цвет);

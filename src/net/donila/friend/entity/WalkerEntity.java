@@ -2526,8 +2526,10 @@ extends PathAwareEntity {
         BlockItem block = (BlockItem)item;
         Vec3d spot = new Vec3d((double)against.getX() + 0.5 + (double)side.getOffsetX() * 0.5, (double)against.getY() + 0.5 + (double)side.getOffsetY() * 0.5, (double)against.getZ() + 0.5 + (double)side.getOffsetZ() * 0.5);
         BlockHitResult hit = new BlockHitResult(spot, side, against, false);
-        PlayerEntity игрок = this.getWorld().getClosestPlayer((Entity)this, 8.0);
-        ItemPlacementContext use = new ItemPlacementContext(this.getWorld(), игрок, Hand.MAIN_HAND, stack, hit){};
+        // Не подставляем ближайшего игрока: в креативе BlockItem.place не
+        // тратил блок (бесконечный стройматериал), а миксин Placed помечал
+        // блоки Бори как поставленные игроком. С null всё как у диспенсера.
+        ItemPlacementContext use = new ItemPlacementContext(this.getWorld(), null, Hand.MAIN_HAND, stack, hit){};
         return block.place(use).isAccepted();
     }
 

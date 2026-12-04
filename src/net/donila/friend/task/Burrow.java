@@ -514,6 +514,12 @@ public final class Burrow {
             McFriend.LOGGER.info("Боря: закрыться нечем — лежу как есть, {}", this);
             who.нораОткрыть(this.открыть);
             who.нораВход(this.закрыть);
+            // Ложимся и в аварийной ветке: иначе Foe.прячется() ждёт
+            // this.лёг == true и задача висит в норе бесконечно.
+            if (!this.лёг) {
+                Burrow.уложить(who, this.лечь, this.вдоль);
+                this.лёг = true;
+            }
             this.шаг = Шаг.ЛЕЖИТ;
             return true;
         }

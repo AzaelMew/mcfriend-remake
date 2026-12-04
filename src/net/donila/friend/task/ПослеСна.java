@@ -51,6 +51,8 @@ implements Task {
     private int trip = -1;
     private boolean кончил;
     private boolean вРуке;
+    private ItemStack былоВЛевой = ItemStack.EMPTY;
+    private boolean помнюРуку;
 
     @Override
     public String name() {
@@ -172,6 +174,10 @@ implements Task {
         for (int i = 0; i < who.bag().size(); ++i) {
             ItemStack s = who.bag().getStack(i);
             if (!(s.getItem() instanceof BedItem)) continue;
+            if (!this.помнюРуку) {
+                this.былоВЛевой = who.getOffHandStack().copy();
+                this.помнюРуку = true;
+            }
             who.equipStack(EquipmentSlot.OFFHAND, s.copyWithCount(1));
             who.setEquipmentDropChance(EquipmentSlot.OFFHAND, 0.0f);
             this.вРуке = true;
@@ -185,6 +191,12 @@ implements Task {
             who.setEquipmentDropChance(EquipmentSlot.OFFHAND, 0.085f);
         }
         this.вРуке = false;
+        if (this.помнюРуку) {
+            who.equipStack(EquipmentSlot.OFFHAND, this.былоВЛевой);
+            who.setEquipmentDropChance(EquipmentSlot.OFFHAND, 0.085f);
+            this.былоВЛевой = ItemStack.EMPTY;
+            this.помнюРуку = false;
+        }
     }
 
     @Override

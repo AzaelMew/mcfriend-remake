@@ -15,13 +15,17 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import net.donila.friend.move.Moves;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.block.BlockState;
 import net.minecraft.command.argument.BlockArgumentParser;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 public final class Cut {
-    private static final Path FOLDER = Path.of("Z:/polygon/срезы", new String[0]);
+    /** Срезы пишем в каталог игры, а не в выдуманный Z:/polygon. */
+    private static Path folder() {
+        return FabricLoader.getInstance().getGameDir().resolve("mcfriend").resolve("срезы");
+    }
     public static final long MAX_CELLS = 2000000L;
 
     private Cut() {
@@ -68,10 +72,11 @@ public final class Cut {
         out.append("\n    ]\n");
         out.append("  }\n");
         out.append("}\n");
-        Files.createDirectories(FOLDER, new FileAttribute[0]);
+        Path папка = Cut.folder();
+        Files.createDirectories(папка, new FileAttribute[0]);
         String file = name + ".json";
-        Files.writeString(FOLDER.resolve(file), (CharSequence)out.toString(), StandardCharsets.UTF_8, new OpenOption[0]);
-        Files.writeString(FOLDER.resolve("последний.json"), (CharSequence)out.toString(), StandardCharsets.UTF_8, new OpenOption[0]);
+        Files.writeString(папка.resolve(file), (CharSequence)out.toString(), StandardCharsets.UTF_8, new OpenOption[0]);
+        Files.writeString(папка.resolve("последний.json"), (CharSequence)out.toString(), StandardCharsets.UTF_8, new OpenOption[0]);
         long total = (long)(high.getX() - low.getX() + 1) * (long)(high.getY() - low.getY() + 1) * (long)(high.getZ() - low.getZ() + 1);
         return new Done(file, cells.size(), total);
     }

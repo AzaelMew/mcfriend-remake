@@ -8,6 +8,7 @@ import net.donila.friend.entity.ModEntities;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.block.BarrelBlock;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
 import net.minecraft.block.ChestBlock;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
@@ -16,6 +17,7 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 
 /** Команда заказа постройки: /строй ферма|ферму|фарма|дом|торг, /строй стоп. */
 public final class СтройкаКоманда {
@@ -79,14 +81,13 @@ public final class СтройкаКоманда {
         }
         // Без .up(): чертёж начинается с уровня ног игрока. Раньше вся
         // постройка уезжала на один блок вверх — это и видел репортёр.
-        BlockPos место = игрок.getBlockPos().offset(игрок.getHorizontalFacing(), 4);
-        for (Чертёж.Элемент э : чертёж.элементы()) {
-            BlockPos где = место.add(э.смещение());
-            BlockState состояние = мир.getBlockState(где);
-            if (!состояние.isAir() && !состояние.isReplaceable()) {
-                источник.sendMessage(Text.literal("Место занято — выбери площадку почище."));
-                return 0;
-            }
+        // Площадку ищем рядом: сундук с материалами часто стоит прямо в
+        // будущей постройке, и старая проверка «в лоб» отвечала «место
+        // занято» даже посреди чистого поля (issue #5).
+        BlockPos место = СтройкаКоманда.площадка(мир, игрок, чертёж);
+        if (место == null) {
+            источник.sendMessage(Text.literal("Место занято — выбери площадку почище."));
+            return 0;
         }
         // Снимаем прежний приказ «встань туда»: иначе Боря остаётся ordered
         // и вообще не берётся за задачи, пока приказ не закончится.
@@ -106,6 +107,57 @@ public final class СтройкаКоманда {
             список.append(пара.getKey().getName().getString()).append(" ×").append(пара.getValue());
         }
         return список.length() == 0 ? "ничего" : список.toString();
+    }
+
+    /** Ищет рядом с игроком площадку, где чертёж не заденет дом или сундук. */
+    private static BlockPos площадка(ServerWorld мир, PlayerEntity игрок, Чертёж чертёж) {
+        BlockPos ноги = игрок.getBlockPos();
+        Direction лицом = игрок.getHorizontalFacing();
+        Direction[] стороны = {лицом, лицом.rotateYCounterclockwise(), лицом.rotateYClockwise(), лицом.getOpposite()};
+        for (int даль = 4; даль <= 10; ++даль) {
+            for (Direction сторона : стороны) {
+                BlockPos центр = ноги.offset(сторона, даль);
+                if (СтройкаКоманда.свободно(мир, центр, чертёж)) {
+                    return центр;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean свободно(ServerWorld мир, BlockPos центр, Чертёж чертёж) {
+        if (!мир.getBlockState(центр.down()).isSolidBlock(мир, центр.down())) {
+            return false;
+        }
+        for (Чертёж.Элемент э : чертёж.элементы()) {
+            BlockPos где = центр.add(э.смещение());
+            BlockState состояние = мир.getBlockState(где);
+            if (состояние.isAir() || состояние.isReplaceable()) {
+                continue;
+            }
+            // Нижний слой — пол/грядки: он может заменить природную землю,
+            // иначе /строй отказывался работать на обычном лугу.
+            if (э.y() == 0 && СтройкаКоманда.природное(состояние)) {
+                continue;
+            }
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean природное(BlockState состояние) {
+        return состояние.isOf(Blocks.DIRT)
+            || состояние.isOf(Blocks.GRASS_BLOCK)
+            || состояние.isOf(Blocks.COARSE_DIRT)
+            || состояние.isOf(Blocks.PODZOL)
+            || состояние.isOf(Blocks.MYCELIUM)
+            || состояние.isOf(Blocks.STONE)
+            || состояние.isOf(Blocks.SAND)
+            || состояние.isOf(Blocks.GRAVEL)
+            || состояние.isOf(Blocks.CLAY)
+            || состояние.isOf(Blocks.SNOW_BLOCK)
+            || состояние.isOf(Blocks.FARMLAND)
+            || состояние.isOf(Blocks.DIRT_PATH);
     }
 
     private static BoryaEntity свой(ServerWorld мир, UUID ids) {

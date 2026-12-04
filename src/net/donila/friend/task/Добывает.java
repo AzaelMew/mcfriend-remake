@@ -666,11 +666,9 @@ implements Task {
         if (!вПравой.isEmpty() && (inventory = who.bag()) instanceof SimpleInventory) {
             SimpleInventory мешок = (SimpleInventory)inventory;
             ItemStack не = мешок.addStack(вПравой.copy());
-            if (не.isEmpty()) {
-                who.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
-            } else if (не.getCount() != вПравой.getCount()) {
-                who.setStackInHand(Hand.MAIN_HAND, не);
-            }
+            // В руку кладём именно остаток: если мешок полон, кирка должна
+            // остаться у Бори, а не исчезнуть (было ItemStack.EMPTY).
+            who.setStackInHand(Hand.MAIN_HAND, не);
         }
         who.stop();
         ItemStack вЛевой = who.getOffHandStack();

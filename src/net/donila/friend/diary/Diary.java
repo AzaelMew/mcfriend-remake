@@ -185,7 +185,11 @@ public final class Diary {
                 one.putString("где", entry.place());
             }
             if (!entry.daytime().isEmpty()) {
-                one.putString("когда", entry.daytime());
+                // Отдельный ключ: раньше «пора суток» писалась в тот же
+                // «когда», что и тик события, и затирала long. После
+                // перезапуска все записи читались с when = 0 и журнал
+                // вычищался как устаревший.
+                one.putString("пора", entry.daytime());
             }
             list.add(one);
         }
@@ -201,7 +205,10 @@ public final class Diary {
         for (int i = 0; i < list.size(); ++i) {
             NbtCompound one = list.getCompound(i);
             long id = one.getLong("номер");
-            this.entries.addLast(new Entry(id, one.getLong("когда"), one.getString("что"), one.getString("с"), one.getString("вещь"), Math.max(1, one.getInt("сколько")), one.getString("дело"), one.getString("почему"), one.getString("кому"), one.getString("где"), one.getString("когда")));
+            // «пора» — новый ключ. У старых сохранений её может не быть,
+            // тогда пробуем прежний «когда» (он там был строкой).
+            String пора = one.contains("пора") ? one.getString("пора") : one.getString("когда");
+            this.entries.addLast(new Entry(id, one.getLong("когда"), one.getString("что"), one.getString("с"), one.getString("вещь"), Math.max(1, one.getInt("сколько")), one.getString("дело"), one.getString("почему"), one.getString("кому"), one.getString("где"), пора));
             if (id < this.nextId) continue;
             this.nextId = id + 1L;
         }

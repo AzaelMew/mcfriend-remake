@@ -33,6 +33,7 @@ implements Task {
     private int взялВ;
     private int смотритС;
     private boolean кончил;
+    private ItemStack былоВЛевой = ItemStack.EMPTY;
 
     static boolean можно(BoryaEntity who) {
         return Цветы.свободен(who) || Follow.самСтоит(who) || who.tasks().current() instanceof Wood || who.tasks().current() instanceof Получил;
@@ -74,6 +75,7 @@ implements Task {
         this.кончил = дали == null;
         this.ты = null;
         this.рука = null;
+        this.былоВЛевой = ItemStack.EMPTY;
         if (дали == null) {
             return;
         }
@@ -81,6 +83,9 @@ implements Task {
         this.ты = дали.от();
         this.взялВ = who.age;
         this.смотритС = -1;
+        // Запоминаем, что лежало в левой руке (обычно щит): раньше показ
+        // подарка затирал его безвозвратно.
+        this.былоВЛевой = who.getOffHandStack().copy();
         who.equipStack(EquipmentSlot.OFFHAND, дали.что().copyWithCount(1));
         who.setEquipmentDropChance(EquipmentSlot.OFFHAND, 0.0f);
         this.рука = Получил.гдеРука(who);
@@ -138,6 +143,12 @@ implements Task {
     @Override
     public void end(BoryaEntity who) {
         Получил.убратьИзРуки(who);
+        // Возвращаем то, что лежало в левой руке до показа подарка.
+        if (!this.былоВЛевой.isEmpty()) {
+            who.equipStack(EquipmentSlot.OFFHAND, this.былоВЛевой);
+            who.setEquipmentDropChance(EquipmentSlot.OFFHAND, ВЫПАДЕТ);
+            this.былоВЛевой = ItemStack.EMPTY;
+        }
         Gaze.отпустить(who, this.рука);
         Gaze.отпустить(who, this.ты);
         this.ты = null;

@@ -267,14 +267,42 @@ public final class Строит implements Task {
             if (стек.isEmpty() || стек.getItem() != item) {
                 continue;
             }
+            boolean вода = стек.getItem() == Items.WATER_BUCKET;
             int взять = Math.min(стек.getCount(), осталось);
             стек.decrement(взять);
             осталось -= взять;
+            if (вода) {
+                // Ведро после полива не исчезает: возвращаем пустое в тот же
+                // сундук/мешок. Иначе игрок платил семью вёдрами за ферму.
+                if (стек.isEmpty()) {
+                    инв.setStack(i, new ItemStack(Items.BUCKET));
+                } else {
+                    Строит.вернутьПустоеВедро(инв);
+                }
+            }
             if (осталось <= 0) {
                 инв.markDirty();
                 return true;
             }
         }
         return false;
+    }
+
+    private static void вернутьПустоеВедро(Inventory инв) {
+        for (int i = 0; i < инв.size(); ++i) {
+            ItemStack стек = инв.getStack(i);
+            if (!стек.isEmpty() && стек.getItem() == Items.BUCKET && стек.getCount() < стек.getMaxCount()) {
+                стек.increment(1);
+                инв.markDirty();
+                return;
+            }
+        }
+        for (int i = 0; i < инв.size(); ++i) {
+            if (инв.getStack(i).isEmpty()) {
+                инв.setStack(i, new ItemStack(Items.BUCKET));
+                инв.markDirty();
+                return;
+            }
+        }
     }
 }

@@ -56,11 +56,9 @@ public final class PlayerTrace {
         })));
         ServerTickEvents.END_SERVER_TICK.register(PlayerTrace::тик);
         ServerLifecycleEvents.SERVER_STOPPING.register(сервер -> PlayerTrace.закрытьВсё());
-        ServerPlayConnectionEvents.JOIN.register((связь, отправитель, сервер) -> {
-            if (!ПИШЕМ.containsKey(связь.getPlayer().getUuid())) {
-                PlayerTrace.начать(связь.getPlayer());
-            }
-        });
+        // Автозапись при входе убрана: раньше она включалась для каждого
+        // игрока без спроса и писала координаты на диск 10 раз в секунду
+        // (flush в главном потоке). Теперь запись — только по /запись.
         ServerPlayConnectionEvents.DISCONNECT.register((связь, сервер) -> {
             BufferedWriter был = ПИШЕМ.remove(связь.getPlayer().getUuid());
             if (был != null) {

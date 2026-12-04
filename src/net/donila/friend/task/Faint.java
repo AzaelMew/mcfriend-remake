@@ -268,14 +268,17 @@ implements Task {
             }
             who.нораОткрыть(List.of());
         }
-        if (!this.лежит) {
-            return;
-        }
-        this.лежит = false;
+        // Сбрасываем бегство до раннего выхода: иначе прерванный обморок
+        // оставлял who.удирает(true) навсегда (Боря всё время бежит и
+        // считает обстановку опасной).
         if (this.убегает) {
             this.убегает = false;
             who.удирает(false);
         }
+        if (!this.лежит) {
+            return;
+        }
+        this.лежит = false;
         who.setPose(EntityPose.STANDING);
         who.bubble().спит(false);
         long сейчас = who.getWorld().getTime();

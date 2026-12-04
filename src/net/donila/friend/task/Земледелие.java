@@ -149,7 +149,10 @@ public final class Земледелие implements Task {
                     BlockState сверху = мир.getBlockState(к.up());
                     boolean годится = спелые ? сверху.getBlock() instanceof CropBlock && ((CropBlock)сверху.getBlock()).isMature(сверху) : сверху.isAir();
                     if (годится) {
-                        return к.toImmutable();
+                        // Для сбора возвращаем позицию культуры, а не грядки:
+                        // раньше tick() проверял CropBlock на FarmlandBlock и
+                        // урожай не собирался никогда.
+                        return (спелые ? к.up() : к).toImmutable();
                     }
                 }
             }

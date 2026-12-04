@@ -30,6 +30,7 @@ public final class BugReport {
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registry, окружение) ->
             dispatcher.register(CommandManager.literal("баг")
+                .requires(src -> src.hasPermissionLevel(2))
                 .then(CommandManager.argument("текст", StringArgumentType.greedyString())
                     .executes(c -> BugReport.создать(c.getSource(), StringArgumentType.getString(c, "текст"))))));
     }
@@ -120,6 +121,12 @@ public final class BugReport {
             Files.writeString(gameDir.resolve("config/mcfriend-last-bugreport.md"), body.toString(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             источник.sendFeedback(() -> Text.literal("Не смог сохранить копию отчёта: " + e.getMessage()), false);
+        }
+        // На выделенном сервере браузера нет: не пытаемся открыть URL на
+        // хосте (это ещё и небезопасно), а просто оставляем файл отчёта.
+        if (источник.getServer().isDedicated()) {
+            источник.sendFeedback(() -> Text.literal("Отчёт сохранён: config/mcfriend-last-bugreport.md (сервер без браузера)"), false);
+            return 1;
         }
         try {
             Util.getOperatingSystem().open(URI.create(url));

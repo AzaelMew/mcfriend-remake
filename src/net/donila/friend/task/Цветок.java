@@ -42,6 +42,8 @@ implements Task {
     private int смотритС;
     private int неИдтиДо;
     private boolean кончил;
+    private ItemStack былоВЛевой = ItemStack.EMPTY;
+    private boolean помнюРуку;
 
     @Override
     public String name() {
@@ -161,6 +163,11 @@ implements Task {
     }
 
     private void вРуку(BoryaEntity who, ItemStack что) {
+        // Запоминаем прежнюю левую руку один раз: щит не должен пропадать.
+        if (!this.помнюРуку) {
+            this.былоВЛевой = who.getOffHandStack().copy();
+            this.помнюРуку = true;
+        }
         who.equipStack(EquipmentSlot.OFFHAND, что.copyWithCount(1));
         who.setEquipmentDropChance(EquipmentSlot.OFFHAND, 0.0f);
     }
@@ -241,6 +248,12 @@ implements Task {
         }
         who.цветы().забыть();
         Цветок.убратьИзРуки(who);
+        if (this.помнюРуку) {
+            who.equipStack(EquipmentSlot.OFFHAND, this.былоВЛевой);
+            who.setEquipmentDropChance(EquipmentSlot.OFFHAND, ВЫПАДЕТ);
+            this.былоВЛевой = ItemStack.EMPTY;
+            this.помнюРуку = false;
+        }
         Gaze.отпустить(who, this.рука);
         Gaze.отпустить(who, this.ты);
         this.цветок = null;

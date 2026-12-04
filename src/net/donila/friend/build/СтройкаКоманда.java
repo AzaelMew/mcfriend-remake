@@ -11,6 +11,7 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.ChestBlock;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.inventory.Inventory;
 import net.minecraft.item.Item;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
@@ -74,7 +75,7 @@ public final class СтройкаКоманда {
             return 0;
         }
         Чертёж чертёж = Чертёж.of(вид);
-        BlockPos сундук = СтройкаКоманда.сундук(мир, игрок.getBlockPos());
+        BlockPos сундук = СтройкаКоманда.сундук(мир, игрок.getBlockPos(), чертёж);
         if (сундук == null) {
             источник.sendMessage(Text.literal("Положи рядом сундук с материалами (в радиусе 10 блоков). Нужно для «" + вид.ключ + "»: " + СтройкаКоманда.материалы(чертёж)));
             return 0;
@@ -167,9 +168,12 @@ public final class СтройкаКоманда {
         return null;
     }
 
-    private static BlockPos сундук(ServerWorld мир, BlockPos центр) {
-        BlockPos лучший = null;
-        double ближайший = Double.MAX_VALUE;
+    private static BlockPos сундук(ServerWorld мир, BlockPos центр, Чертёж чертёж) {
+        BlockPos ближайший = null;
+        double ближайшее = Double.MAX_VALUE;
+        BlockPos сМатериалами = null;
+        int лучшаяПольза = 0;
+        double лучшееРасстояние = Double.MAX_VALUE;
         for (BlockPos где : BlockPos.iterate(центр.getX() - 10, центр.getY() - 5, центр.getZ() - 10, центр.getX() + 10, центр.getY() + 5, центр.getZ() + 10)) {
             if (!мир.isChunkLoaded(где.getX() >> 4, где.getZ() >> 4)) {
                 continue;
@@ -178,15 +182,29 @@ public final class СтройкаКоманда {
             if (!(блок instanceof ChestBlock) && !(блок instanceof BarrelBlock)) {
                 continue;
             }
-            if (Box.at(мир, где) == null) {
+            Inventory ящик = Box.at(мир, где);
+            if (ящик == null) {
                 continue;
             }
             double d = где.getSquaredDistance(центр);
-            if (d < ближайший) {
-                ближайший = d;
-                лучший = где;
+            if (d < ближайшее) {
+                ближайшее = d;
+                ближайший = где;
+            }
+            // Раньше брался просто ближайший сундук. Если рядом стоял пустой
+            // декоративный сундук, Боря говорил «сундук пуст», хотя материалы
+            // лежали в соседнем (issue #5). Теперь выбираем тот, где реально
+            // есть больше всего нужных блоков.
+            int польза = 0;
+            for (Map.Entry<Item, Integer> пара : чертёж.цена().entrySet()) {
+                польза += Math.min(Box.count(ящик, с -> с.getItem() == пара.getKey()), пара.getValue());
+            }
+            if (польза > 0 && (польза > лучшаяПольза || (польза == лучшаяПольза && d < лучшееРасстояние))) {
+                лучшаяПольза = польза;
+                лучшееРасстояние = d;
+                сМатериалами = где;
             }
         }
-        return лучший;
+        return сМатериалами != null ? сМатериалами : ближайший;
     }
 }

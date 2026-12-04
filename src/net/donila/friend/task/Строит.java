@@ -10,8 +10,10 @@ import net.donila.friend.home.Placed;
 import net.donila.friend.skills.BranchPoints;
 import net.donila.friend.talk.Lines;
 import net.donila.friend.talk.Remark;
+import net.minecraft.block.BarrelBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.ChestBlock;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.inventory.SimpleInventory;
 import net.minecraft.item.Item;
@@ -33,6 +35,11 @@ public final class Строит implements Task {
     private long искалВ = -4611686018427387904L;
     private int trip = -1;
     private long следующая = -1L;
+    private long проверкаВ = -1L;
+    private int починок;
+    private long искалСундукВ = -4611686018427387904L;
+    private Item найденПредмет;
+    private BlockPos найденГде;
 
     @Override
     public String name() {
@@ -58,6 +65,9 @@ public final class Строит implements Task {
     @Override
     public void begin(BoryaEntity who) {
         who.строить(true);
+        // Пока строим — не прокапываем поставленные блоки. Иначе Боря
+        // прокладывал дорогу сквозь собственные брёвна и стены (issue #5).
+        who.копатьЗаБлоками(true);
         this.trip = -1;
         this.идтиДо = -1L;
     }
@@ -65,8 +75,13 @@ public final class Строит implements Task {
     @Override
     public void end(BoryaEntity who) {
         who.строить(false);
+        who.копатьЗаБлоками(false);
         who.stop();
         this.trip = -1;
+        this.проверкаВ = -1L;
+        this.починок = 0;
+        this.найденПредмет = null;
+        this.найденГде = null;
     }
 
     @Override
@@ -85,11 +100,24 @@ public final class Строит implements Task {
         }
         Чертёж чертёж = Чертёж.of(проект.вид());
         List<Чертёж.Элемент> элементы = чертёж.элементы();
+        long сейчас = мир.getTime();
         if (проект.шаг() >= элементы.size()) {
+            // Перед «готово» проверяем, что стройка цела. Боря мог утоптать
+            // грядку или сломать своё бревно, пока ходил вокруг: тогда шаг
+            // откатывается на первый испорченный блок и он его возвращает.
+            if (сейчас < this.проверкаВ) {
+                return;
+            }
+            this.проверкаВ = сейчас + 20L;
+            int сломан = this.первыйСломанный(мир, проект, элементы);
+            if (сломан >= 0 && this.починок < 4) {
+                ++this.починок;
+                проект.шаг(сломан);
+                return;
+            }
             this.готово(who, мир, проект);
             return;
         }
-        long сейчас = мир.getTime();
         BlockPos центр = проект.место().up();
         Чертёж.Элемент э = элементы.get(проект.шаг());
         BlockPos где = проект.место().add(э.смещение());
@@ -116,17 +144,20 @@ public final class Строит implements Task {
             return;
         }
         this.следующая = сейчас + (BuildSkills.скорость() ? 4L : 8L);
-        if (мир.getBlockState(где) == э.состояние()) {
+        // Сравниваем тип блока, а не точное состояние: у забора меняются
+        // соединения, у пшеницы — возраст, у грядки — влажность. Иначе
+        // готовые блоки считались бы «непоставленными».
+        if (мир.getBlockState(где).getBlock() == э.состояние().getBlock()) {
             проект.шаг(проект.шаг() + 1);
             return;
         }
-        Inventory ящик = проект.сундук() == null ? null : Строит.сундук(мир, проект.сундук());
+        Inventory ящик = this.ящикДля(мир, проект, э.ресурс());
         if (э.ресурс() != null && !this.естьРесурс(who, мир, проект, ящик, э.ресурс())) {
             return;
         }
         if (э.ресурс() != null) {
-            if (!this.потратить(ящик, э.ресурс(), 1)) {
-                this.потратить(who.bag(), э.ресурс(), 1);
+            if (!Строит.потратить(ящик, э.ресурс(), 1)) {
+                Строит.потратить(who.bag(), э.ресурс(), 1);
             }
         }
         who.swingHand(Hand.MAIN_HAND);
@@ -134,6 +165,52 @@ public final class Строит implements Task {
         мир.playSound(null, где, SoundEvents.BLOCK_STONE_PLACE, SoundCategory.BLOCKS, 0.3f, 0.9f);
         Placed.of(мир).отметить(где);
         проект.шаг(проект.шаг() + 1);
+    }
+
+    /** Первый блок чертежа, который перестал совпадать с задуманным. */
+    private int первыйСломанный(ServerWorld мир, Проект проект, List<Чертёж.Элемент> элементы) {
+        for (int i = 0; i < элементы.size(); ++i) {
+            Чертёж.Элемент э = элементы.get(i);
+            BlockPos где = проект.место().add(э.смещение());
+            if (!мир.isChunkLoaded(где.getX() >> 4, где.getZ() >> 4)) {
+                continue;
+            }
+            if (мир.getBlockState(где).getBlock() != э.состояние().getBlock()) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Сундук для текущего блока: сначала тот, что запомнил /строй, потом
+     * любой nearby сундук с нужным предметом. Раньше Боря смотрел только
+     * в один сундук и говорил «пусто», хотя материалы лежали в соседнем.
+     */
+    private Inventory ящикДля(ServerWorld мир, Проект проект, Item item) {
+        Inventory основной = проект.сундук() == null ? null : Строит.сундук(мир, проект.сундук());
+        if (item == null || Строит.счёт(основной, item) > 0) {
+            return основной;
+        }
+        if (this.найденГде != null && this.найденПредмет == item) {
+            Inventory кэш = Строит.сундук(мир, this.найденГде);
+            if (Строит.счёт(кэш, item) > 0) {
+                return кэш;
+            }
+        }
+        long сейчас = мир.getTime();
+        if (сейчас - this.искалСундукВ < 20L) {
+            return основной;
+        }
+        this.искалСундукВ = сейчас;
+        int даль = BuildSkills.склад() ? 32 : 20;
+        BlockPos где = Строит.гдеЕсть(мир, проект.место(), даль, item);
+        if (где != null) {
+            this.найденГде = где;
+            this.найденПредмет = item;
+            return Строит.сундук(мир, где);
+        }
+        return основной;
     }
 
     private void готово(BoryaEntity who, ServerWorld мир, Проект проект) {
@@ -150,6 +227,10 @@ public final class Строит implements Task {
         Remark.сказать(who, Lines.СТРОЙ_ГОТОВО, null);
         who.stop();
         this.trip = -1;
+        this.проверкаВ = -1L;
+        this.починок = 0;
+        this.найденПредмет = null;
+        this.найденГде = null;
     }
 
     private static Inventory сундук(ServerWorld мир, BlockPos где) {
@@ -202,19 +283,31 @@ public final class Строит implements Task {
                 }
             }
         }
-        int даль = BuildSkills.склад() ? 24 : 12;
-        return Строит.взятьИзСундуков(who, мир, проект.место(), даль, item);
+        int даль = BuildSkills.склад() ? 32 : 20;
+        BlockPos где = Строит.гдеЕсть(мир, проект.место(), даль, item);
+        if (где == null) {
+            return false;
+        }
+        Inventory ящик = Строит.сундук(мир, где);
+        if (ящик == null || !Строит.потратить(ящик, item, 1)) {
+            return false;
+        }
+        Строит.вМешок(who, new ItemStack(item, 1));
+        return true;
     }
 
     /**
-     * Раньше здесь перебирались все 30 тысяч клеток вокруг стройки и на каждой
+     * Ищет ближайший загруженный сундук/бочку с нужным предметом. Раньше
+     * здесь перебирались все 30 тысяч клеток вокруг стройки и на каждой
      * звался Box.at (2-3 чтения блока). Теперь идём по готовому списку
      * блок-сущностей загруженных кусков — их в разы меньше.
      */
-    private static boolean взятьИзСундуков(BoryaEntity who, ServerWorld мир, BlockPos центр, int радиус, Item item) {
+    private static BlockPos гдеЕсть(ServerWorld мир, BlockPos центр, int радиус, Item item) {
         int кусков = (радиус >> 4) + 1;
         int cx = центр.getX() >> 4;
         int cz = центр.getZ() >> 4;
+        BlockPos лучшее = null;
+        double ближе = Double.MAX_VALUE;
         for (int x = cx - кусков; x <= cx + кусков; ++x) {
             for (int z = cz - кусков; z <= cz + кусков; ++z) {
                 WorldChunk кусок = мир.getChunkManager().getWorldChunk(x, z, false);
@@ -227,15 +320,23 @@ public final class Строит implements Task {
                         || Math.abs(где.getY() - центр.getY()) > 6) {
                         continue;
                     }
+                    Block блок = мир.getBlockState(где).getBlock();
+                    if (!(блок instanceof ChestBlock) && !(блок instanceof BarrelBlock)) {
+                        continue;
+                    }
                     Inventory ящик = Строит.сундук(мир, где);
-                    if (ящик != null && Строит.потратить(ящик, item, 1)) {
-                        Строит.вМешок(who, new ItemStack(item, 1));
-                        return true;
+                    if (ящик == null || Строит.счёт(ящик, item) <= 0) {
+                        continue;
+                    }
+                    double d = где.getSquaredDistance(центр);
+                    if (d < ближе) {
+                        ближе = d;
+                        лучшее = где;
                     }
                 }
             }
         }
-        return false;
+        return лучшее;
     }
 
     private static void вМешок(BoryaEntity who, ItemStack stack) {

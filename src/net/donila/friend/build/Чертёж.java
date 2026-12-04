@@ -92,20 +92,9 @@ public final class Чертёж {
 
     private static List<Элемент> фарма() {
         ArrayList<Элемент> list = new ArrayList<Элемент>();
-        for (int x = -3; x <= 3; ++x) {
-            for (int z = -3; z <= 3; ++z) {
-                // Два ведра вместо семи: вода нужна только для полива, а два
-                // блока в центре грядки увлажняют все 7×7 (радиус 4). Раньше
-                // в чертеже было семь водяных блоков подряд — семь вёдер,
-                // и игрок справедливо ругался на цену (issue #5).
-                if (x == 0 && (z == -1 || z == 1)) {
-                    Чертёж.добавить(list, x, 0, z, Blocks.WATER.getDefaultState(), Items.WATER_BUCKET);
-                    continue;
-                }
-                Чертёж.добавить(list, x, 0, z, Blocks.FARMLAND.getDefaultState(), Items.DIRT);
-                Чертёж.добавить(list, x, 1, z, Blocks.WHEAT.getDefaultState(), Items.WHEAT_SEEDS);
-            }
-        }
+        // Сначала забор, потом грядки. Раньше забор ставился последним:
+        // Боря успевал походить по будущим грядкам, утоптать землю и сломать
+        // пшеницу, а без забора ферма оставалась открытой (issue #5).
         for (int i = -4; i <= 4; ++i) {
             Чертёж.добавить(list, i, 0, -4, Blocks.OAK_FENCE.getDefaultState(), Items.OAK_FENCE);
             Чертёж.добавить(list, i, 0, 4, Blocks.OAK_FENCE.getDefaultState(), Items.OAK_FENCE);
@@ -117,17 +106,47 @@ public final class Чертёж {
         list.removeIf(э -> э.y() == 0 && э.x() == 0 && (э.z() == 4 || э.z() == -4));
         Чертёж.добавить(list, 0, 0, 4, Blocks.OAK_FENCE_GATE.getDefaultState(), Items.OAK_FENCE_GATE);
         Чертёж.добавить(list, 0, 0, -4, Blocks.OAK_FENCE_GATE.getDefaultState(), Items.OAK_FENCE_GATE);
+        // Земля и вода — до пшеницы. Два ведра вместо семи: два блока в
+        // центре грядки увлажняют все 7×7 (радиус 4). Раньше в чертеже было
+        // семь водяных блоков подряд — семь вёдер, и игрок справедливо
+        // ругался на цену (issue #5).
+        for (int x = -3; x <= 3; ++x) {
+            for (int z = -3; z <= 3; ++z) {
+                if (Чертёж.вода(x, z)) {
+                    Чертёж.добавить(list, x, 0, z, Blocks.WATER.getDefaultState(), Items.WATER_BUCKET);
+                    continue;
+                }
+                Чертёж.добавить(list, x, 0, z, Blocks.FARMLAND.getDefaultState(), Items.DIRT);
+            }
+        }
+        // Пшеницу сажаем последней: пока Боря ходит по грядкам, она ещё
+        // не посажена и не ломается.
+        for (int x = -3; x <= 3; ++x) {
+            for (int z = -3; z <= 3; ++z) {
+                if (Чертёж.вода(x, z)) {
+                    continue;
+                }
+                Чертёж.добавить(list, x, 1, z, Blocks.WHEAT.getDefaultState(), Items.WHEAT_SEEDS);
+            }
+        }
         return list;
+    }
+
+    private static boolean вода(int x, int z) {
+        return x == 0 && (z == -1 || z == 1);
     }
 
     private static List<Элемент> дом() {
         ArrayList<Элемент> list = new ArrayList<Элемент>();
+        // Пол — первым. Раньше пол и крыша чередовались по столбцам: крыша
+        // появлялась раньше стен, Боря забирался на неё и ломал стены,
+        // которые сам только что поставил (issue #5).
         for (int x = -2; x <= 2; ++x) {
             for (int z = -2; z <= 2; ++z) {
                 Чертёж.добавить(list, x, 0, z, Blocks.OAK_PLANKS.getDefaultState(), Items.OAK_PLANKS);
-                Чертёж.добавить(list, x, 4, z, Blocks.OAK_PLANKS.getDefaultState(), Items.OAK_PLANKS);
             }
         }
+        // Стены снизу вверх.
         for (int y = 1; y <= 3; ++y) {
             for (int i = -2; i <= 2; ++i) {
                 Чертёж.добавить(list, i, y, -2, Blocks.OAK_LOG.getDefaultState(), Items.OAK_LOG);
@@ -150,6 +169,12 @@ public final class Чертёж {
             Blocks.OAK_DOOR.getDefaultState().with(DoorBlock.HALF, DoubleBlockHalf.UPPER), null);
         Чертёж.добавить(list, -1, 3, 1, Blocks.TORCH.getDefaultState(), Items.TORCH);
         Чертёж.добавить(list, 1, 3, 1, Blocks.TORCH.getDefaultState(), Items.TORCH);
+        // Крыша — последней, когда стены уже стоят.
+        for (int x = -2; x <= 2; ++x) {
+            for (int z = -2; z <= 2; ++z) {
+                Чертёж.добавить(list, x, 4, z, Blocks.OAK_PLANKS.getDefaultState(), Items.OAK_PLANKS);
+            }
+        }
         return list;
     }
 

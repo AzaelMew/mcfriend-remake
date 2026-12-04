@@ -23,6 +23,9 @@ import net.minecraft.server.world.ServerWorld;
  */
 public final class BugReport {
     private static final String РЕПО = "https://github.com/Serj-Kir/mcfriend-remake/issues/new";
+    // GitHub не принимает issue-ссылку с гигантским body: браузер отдаёт 404.
+    // Полный отчёт остаётся в config/, а в ссылку кладём только короткую шапку.
+    private static final int МАКС_ССЫЛКА = 7000;
 
     private BugReport() {
     }
@@ -43,13 +46,17 @@ public final class BugReport {
     }
 
     private static String хвостЛога(Path gameDir) {
+        return хвостЛога(gameDir, 60);
+    }
+
+    private static String хвостЛога(Path gameDir, int сколько) {
         Path log = gameDir.resolve("logs/latest.log");
         if (!Files.exists(log)) {
             return "(latest.log не найден)";
         }
         try {
             List<String> строки = Files.readAllLines(log, StandardCharsets.UTF_8);
-            int от = Math.max(0, строки.size() - 60);
+            int от = Math.max(0, строки.size() - сколько);
             StringBuilder out = new StringBuilder();
             for (int i = от; i < строки.size(); ++i) {
                 out.append(спрятать(строки.get(i))).append('\n');
@@ -99,26 +106,13 @@ public final class BugReport {
     private static int создать(ServerCommandSource источник, String текст) {
         Path gameDir = FabricLoader.getInstance().getGameDir();
         String версия = BugReport.версия();
-        StringBuilder body = new StringBuilder();
-        body.append("## Что не так\n\n").append(текст).append("\n\n");
-        body.append("## Окружение\n\n")
-            .append("- Мод: Боря ").append(версия).append(" (mcfriend)\n")
-            .append("- Minecraft: 1.21.1, Java: ").append(System.getProperty("java.version")).append('\n')
-            .append("- ОС: ").append(System.getProperty("os.name")).append(' ')
-            .append(System.getProperty("os.version")).append('\n')
-            .append("- Загрузчик: Fabric\n\n");
-        body.append("## Состояние Бори\n\n").append(состояние(источник)).append('\n');
-        body.append("## Конфиг (секреты скрыты)\n\n```json\n").append(конфиг(gameDir)).append("\n```\n\n");
-        body.append("## Последние 60 строк latest.log (секреты скрыты)\n\n```\n")
-            .append(хвостЛога(gameDir)).append("\n```\n");
-        body.append("\nПроверь, нет ли в логе личных данных, перед отправкой.\n");
-
-        String заголовок = текст.length() > 80 ? текст.substring(0, 80) + "…" : текст;
-        String url = РЕПО + "?title=" + кодировать("[Баг " + версия + "] " + заголовок) + "&body=" + кодировать(body.toString());
+        String состояние = BugReport.состояние(источник);
+        String полный = BugReport.тело(текст, версия, состояние, BugReport.конфиг(gameDir),
+            BugReport.хвостЛога(gameDir), true);
 
         try {
             Files.createDirectories(gameDir.resolve("config"));
-            Files.writeString(gameDir.resolve("config/mcfriend-last-bugreport.md"), body.toString(), StandardCharsets.UTF_8);
+            Files.writeString(gameDir.resolve("config/mcfriend-last-bugreport.md"), полный, StandardCharsets.UTF_8);
         } catch (IOException e) {
             источник.sendFeedback(() -> Text.literal("Не смог сохранить копию отчёта: " + e.getMessage()), false);
         }
@@ -128,13 +122,72 @@ public final class BugReport {
             источник.sendFeedback(() -> Text.literal("Отчёт сохранён: config/mcfriend-last-bugreport.md (сервер без браузера)"), false);
             return 1;
         }
+        String url = BugReport.ссылка(текст, версия, состояние, gameDir);
         try {
             Util.getOperatingSystem().open(URI.create(url));
-            источник.sendFeedback(() -> Text.literal("Открыл GitHub Issue в браузере. Копия: config/mcfriend-last-bugreport.md"), false);
+            источник.sendFeedback(() -> Text.literal(
+                "Открыл короткую форму GitHub. Полный отчёт: config/mcfriend-last-bugreport.md, "
+                    + "лог: logs/latest.log — перетащи оба файла в issue."), false);
         } catch (Exception e) {
             источник.sendFeedback(() -> Text.literal("Не смог открыть браузер: " + e.getMessage() + " — скопируй файл вручную"), false);
         }
         return 1;
+    }
+
+    /** Полный отчёт для файла и короткий — для ссылки. */
+    private static String тело(String текст, String версия, String состояние, String конфиг, String лог, boolean полный) {
+        StringBuilder body = new StringBuilder();
+        body.append("## Что не так\n\n").append(текст).append("\n\n");
+        body.append("## Окружение\n\n")
+            .append("- Мод: Боря ").append(версия).append(" (mcfriend)\n")
+            .append("- Minecraft: 1.21.1, Java: ").append(System.getProperty("java.version")).append('\n')
+            .append("- ОС: ").append(System.getProperty("os.name")).append(' ')
+            .append(System.getProperty("os.version")).append('\n')
+            .append("- Загрузчик: Fabric\n\n");
+        body.append("## Состояние Бори\n\n").append(состояние).append('\n');
+        if (полный) {
+            body.append("## Конфиг (секреты скрыты)\n\n```json\n").append(конфиг).append("\n```\n\n");
+        }
+        if (лог != null && !лог.isEmpty()) {
+            body.append("## Последние строки latest.log (секреты скрыты)\n\n```\n")
+                .append(лог).append("\n```\n\n");
+        } else {
+            body.append("## Лог\n\nПриложи `logs/latest.log` к issue (перетащи файл в окно).\n\n");
+        }
+        body.append("Полный отчёт: `config/mcfriend-last-bugreport.md` — приложи его к issue.\n");
+        return body.toString();
+    }
+
+    /**
+     * Ссылка на новую issue. Если она длиннее лимита GitHub, постепенно
+     * убираем хвост лога и сокращаем описание, пока адрес не влезет.
+     */
+    private static String ссылка(String текст, String версия, String состояние, Path gameDir) {
+        String лог = спрятать(BugReport.хвостЛога(gameDir, 12));
+        String описание = текст;
+        while (true) {
+            String заголовок = BugReport.заголовок(описание);
+            String url = РЕПО + "?title=" + кодировать("[Баг " + версия + "] " + заголовок)
+                + "&body=" + кодировать(тело(описание, версия, состояние, "", лог, false));
+            if (url.length() <= МАКС_ССЫЛКА) {
+                return url;
+            }
+            if (!лог.isEmpty()) {
+                лог = "";
+                continue;
+            }
+            if (описание.length() > 120) {
+                описание = описание.substring(0, Math.max(120, описание.length() * 2 / 3)) + "…";
+                continue;
+            }
+            // Даже пустое тело не влезло — открываем хотя бы заголовок.
+            return РЕПО + "?title=" + кодировать("[Баг " + версия + "] " + заголовок);
+        }
+    }
+
+    private static String заголовок(String текст) {
+        String одна = текст.replace('\n', ' ').replace('\r', ' ').trim();
+        return одна.length() > 80 ? одна.substring(0, 80) + "…" : одна;
     }
 
     private static String кодировать(String s) {

@@ -62,10 +62,10 @@ extends HandledScreen<BoryaBag> {
 
     protected void drawForeground(DrawContext context, int mouseX, int mouseY) {
         super.drawForeground(context, mouseX, mouseY);
-        int ширина = this.textRenderer.getWidth(ПОДПИСЬ);
-        context.drawText(this.textRenderer, ПОДПИСЬ, -22 - ширина / 2, 7, -12566464, false);
-        ширина = this.textRenderer.getWidth(БРОНЯ);
-        context.drawText(this.textRenderer, БРОНЯ, -22 - ширина / 2, 38, -12566464, false);
+        int ширина = this.textRenderer.getWidth(net.donila.friend.talk.Язык.т(ПОДПИСЬ));
+        context.drawText(this.textRenderer, net.donila.friend.talk.Язык.т(ПОДПИСЬ), -22 - ширина / 2, 7, -12566464, false);
+        ширина = this.textRenderer.getWidth(net.donila.friend.talk.Язык.т(БРОНЯ));
+        context.drawText(this.textRenderer, net.donila.friend.talk.Язык.т(БРОНЯ), -22 - ширина / 2, 38, -12566464, false);
     }
 
     protected boolean isClickOutsideBounds(double mouseX, double mouseY, int left, int top, int button) {

@@ -98,11 +98,12 @@ implements ClientModInitializer {
         }
         System.out.println("[Боря] Окно навыков синхронизировано с открытыми ступенями");
         if (client.player != null) {
-            client.player.sendMessage((Text)Text.literal("Показаны только уже открытые навыки (/показать_навыки)"), false);
+            client.player.sendMessage((Text)Text.literal(net.donila.friend.talk.Язык.т("Показаны только уже открытые навыки (/показать_навыки)")), false);
         }
     }
 
     public void onInitializeClient() {
+        net.donila.friend.talk.Язык.установить(MinecraftClient.getInstance().options.language);
         EntityRendererRegistry.register(ModEntities.FRIEND, FriendRenderer::new);
         EntityRendererRegistry.register(ModEntities.WALKER, WalkerRenderer::new);
         EntityRendererRegistry.register(ModEntities.BORYA, BoryaRenderer::new);
@@ -174,7 +175,7 @@ implements ClientModInitializer {
                 s.lowGraphics = !s.lowGraphics;
                 s.save();
                 if (client.player != null) {
-                    client.player.sendMessage((Text)Text.literal(s.lowGraphics ? "Лёгкая графика: ВКЛ" : "Лёгкая графика: ВЫКЛ"), false);
+                    client.player.sendMessage((Text)Text.literal(s.lowGraphics ? net.donila.friend.talk.Язык.т("Лёгкая графика: ВКЛ") : net.donila.friend.talk.Язык.т("Лёгкая графика: ВЫКЛ")), false);
                 }
             }
         });
@@ -221,9 +222,9 @@ implements ClientModInitializer {
                 if (client.player == null) continue;
                 ClientPlayerEntity clientPlayerEntity = client.player;
                 clientPlayerEntity.sendMessage((Text)Text.literal((String)(switch (режим) {
-                    case 1 -> "[дом] поставленное игроком";
-                    case 2 -> "[дом] примерная зона";
-                    default -> "[дом] скрыто";
+                    case 1 -> net.donila.friend.talk.Язык.т("[дом] поставленное игроком");
+                    case 2 -> net.donila.friend.talk.Язык.т("[дом] примерная зона");
+                    default -> net.donila.friend.talk.Язык.т("[дом] скрыто");
                 })), true);
             }
             PlacedRenderer.tick(client);
@@ -233,20 +234,20 @@ implements ClientModInitializer {
                 if (client.player == null) continue;
                 ClientPlayerEntity clientPlayerEntity = client.player;
                 clientPlayerEntity.sendMessage((Text)Text.literal((String)(switch (mode) {
-                    case 1 -> "[маршрут] плитки";
-                    case 2 -> "[маршрут] плитки с номерами";
-                    default -> "[маршрут] выключено";
+                    case 1 -> net.donila.friend.talk.Язык.т("[маршрут] плитки");
+                    case 2 -> net.donila.friend.talk.Язык.т("[маршрут] плитки с номерами");
+                    default -> net.donila.friend.talk.Язык.т("[маршрут] выключено");
                 })), true);
             }
             while (togglePaths != null && togglePaths.wasPressed()) {
                 PathDebugRenderer.toggle();
                 if (client.player == null) continue;
-                client.player.sendMessage((Text)Text.literal((String)(PathDebugRenderer.isEnabled() ? "[маршруты] показ включён" : "[маршруты] показ выключен")), true);
+                client.player.sendMessage((Text)Text.literal((String)(PathDebugRenderer.isEnabled() ? net.donila.friend.talk.Язык.т("[маршруты] показ включён") : net.donila.friend.talk.Язык.т("[маршруты] показ выключен"))), true);
             }
             while (toggleEyes != null && toggleEyes.wasPressed()) {
                 EyesDebugRenderer.toggle();
                 if (client.player == null) continue;
-                client.player.sendMessage((Text)Text.literal((String)(EyesDebugRenderer.isEnabled() ? "[глаза] показ фильтров включён" : "[глаза] показ фильтров выключен")), true);
+                client.player.sendMessage((Text)Text.literal((String)(EyesDebugRenderer.isEnabled() ? net.donila.friend.talk.Язык.т("[глаза] показ фильтров включён") : net.donila.friend.talk.Язык.т("[глаза] показ фильтров выключен"))), true);
             }
         });
         WorldRenderEvents.AFTER_ENTITIES.register(FrameMeter::frame);

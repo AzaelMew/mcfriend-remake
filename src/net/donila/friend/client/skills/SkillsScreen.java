@@ -584,7 +584,7 @@ extends Screen {
         }
         g.drawCenteredTextWithShadow(this.textRenderer, в.название(), м.x(), м.y() + 15 + 7, над ? 0xFFFF55 : (тёмный ? 0x8A8A8A : 0xFFFFFF));
         if (SkillsScreen.заперта(в.id()) && Boolean.TRUE.equals(this.надЗапертой.get(в.id()))) {
-            g.drawCenteredTextWithShadow(this.textRenderer, "Откроется позже", м.x(), м.y() + 15 + 18, 0xAAAAAA);
+            g.drawCenteredTextWithShadow(this.textRenderer, net.donila.friend.talk.Язык.т("Откроется позже"), м.x(), м.y() + 15 + 18, 0xAAAAAA);
         }
     }
 
@@ -656,36 +656,36 @@ extends Screen {
             String что = "build".equals(в.id()) ? SkillsScreen.описСтройки(ст) : SkillsScreen.описШага(в.id(), ид, ст, с);
             узлы.add(new Branches.Узел(ид, 0, ст, Branches.Вид.МОЖНО, значок, 0.0f, 0.0f, -11.0f, 13.0f, List.of(), true, Branches.Знак.НИЧЕГО, имя, что, иконка));
         }
-        return new Branches.Ветка(в.id(), в.название(), McFriend.id("textures/gui/skills/branch_borya.png"), List.copyOf(узлы), List.of(в.название(), "Ступень 1", "Ступень 2", "Ступень 3"), Set.of());
+        return new Branches.Ветка(в.id(), в.название(), McFriend.id("textures/gui/skills/branch_borya.png"), List.copyOf(узлы), List.of(в.название(), net.donila.friend.talk.Язык.т("Ступень 1"), net.donila.friend.talk.Язык.т("Ступень 2"), net.donila.friend.talk.Язык.т("Ступень 3")), Set.of());
     }
 
     private static String имяСтройки(int ст) {
-        return switch (ст) {
+        return net.donila.friend.talk.Язык.т(switch (ст) {
             case 1 -> "Строитель";
             case 2 -> "Скорость";
             case 3 -> "Сам добывает";
             case 4 -> "Склад";
             default -> "Торговец";
-        };
+        });
     }
 
     private static String описСтройки(int ст) {
-        return switch (ст) {
+        return net.donila.friend.talk.Язык.т(switch (ст) {
             case 1 -> "Боря берётся строить фармы, дома и торговые зоны. Очко даётся за каждую готовую постройку.";
             case 2 -> "Боря ставит блоки вдвое быстрее.";
             case 3 -> "Не хватает материалов — Боря добывает блоки и ищет их в ближних сундуках сам.";
             case 4 -> "Боря ищет материалы в сундуках подальше от стройки.";
             default -> "Готовая торговая зона обзаводится жителем.";
-        };
+        });
     }
 
     private static String имяШага(String ид, int ст) {
         if (ид.startsWith("heart")) {
             String[] рим = new String[]{"I", "II", "III", "IV", "V"};
-            return "Сердце " + рим[Math.min(ст - 1, 4)];
+            return net.donila.friend.talk.Язык.т("Сердце ") + рим[Math.min(ст - 1, 4)];
         }
         if (ид.startsWith("face")) {
-            return "Лицо Бори " + ст;
+            return net.donila.friend.talk.Язык.т("Лицо Бори ") + ст;
         }
         Identifier вещь = Identifier.tryParse(ид);
         return вещь == null ? ид : new ItemStack((net.minecraft.item.ItemConvertible)Registries.ITEM.get(вещь)).getName().getString();
@@ -694,11 +694,11 @@ extends Screen {
     private static String описШага(String ветка, String ид, int ст, SkillBranches.Ступень с) {
         if (с.лут().isEmpty()) {
             if ("friend".equals(ветка)) {
-                return "Боря всё сильнее привязывается к тебе: дари ему цветы, и дружба растёт. Уровень " + ст + ".";
+                return net.donila.friend.talk.Язык.т("Боря всё сильнее привязывается к тебе: дари ему цветы, и дружба растёт. Уровень ") + ст + ".";
             }
-            return "Прокачка Бори. Уровень " + ст + ".";
+            return net.donila.friend.talk.Язык.т("Прокачка Бори. Уровень ") + ст + ".";
         }
-        StringBuilder б = new StringBuilder("Боря приносит: ");
+        StringBuilder б = new StringBuilder(net.donila.friend.talk.Язык.т("Боря приносит: "));
         int n = Math.min(4, с.лут().size());
         for (int i = 0; i < n; ++i) {
             if (i > 0) {
@@ -709,7 +709,7 @@ extends Screen {
             б.append(вещь == null ? что : new ItemStack((net.minecraft.item.ItemConvertible)Registries.ITEM.get(вещь)).getName().getString());
         }
         if (с.лут().size() > n) {
-            б.append(" и др.");
+            б.append(net.donila.friend.talk.Язык.т(" и др."));
         }
         return б.toString();
     }

@@ -421,7 +421,7 @@ extends Screen {
     }
 
     public MineScreen(SkillsScreen родитель) {
-        super((Text)Text.literal((String)"Шахта"));
+        super((Text)Text.literal((String)net.donila.friend.talk.Язык.т("Шахта")));
         this.родитель = родитель;
         List<Integer> с = MineProgress.показСтенки();
         List<String> у = MineProgress.показУзлы();
@@ -1188,7 +1188,7 @@ extends Screen {
         this.обвести(g, ур, ox - this.textRenderer.getWidth(ур) / 2 + 1, oy - 9, -8323296, а);
         int очки = MineProgress.очки();
         if (очки > 0) {
-            String тк = "Очки: " + очки;
+            String тк = net.donila.friend.talk.Язык.т("Очки: ") + очки;
             this.текст(g, тк, 356 - this.textRenderer.getWidth(тк), oy - 2, MineScreen.сАльфой(-8323296, а), true);
         }
     }
@@ -1913,7 +1913,7 @@ extends Screen {
                 стр.add(new FightScreen.Строка("Откроется позже", 0x8A8A8A));
             }
             if ((узел = MineScreen.предыдущий(n)) != null && !MineProgress.взят(узел.id())) {
-                стр.add(new FightScreen.Строка("Требуется навык: «" + узел.имя() + "»", 0x8A8A8A));
+                стр.add(new FightScreen.Строка(net.donila.friend.talk.Язык.т("Требуется навык: «") + узел.имя() + net.donila.friend.talk.Язык.т("»"), 0x8A8A8A));
             }
         }
         return стр;
@@ -1996,6 +1996,18 @@ extends Screen {
 
     @Environment(value=EnvType.CLIENT)
     record Узел(String id, int ряд, int ст, String значок, int sx, int sy, float рукX, float рукY, List<Веер> веер, String нужен, String имя, String шутка, String даёт) {
+        public String имя() {
+            return net.donila.friend.talk.Язык.т(this.имя);
+        }
+
+        public String шутка() {
+            return net.donila.friend.talk.Язык.т(this.шутка);
+        }
+
+        public String даёт() {
+            return net.donila.friend.talk.Язык.т(this.даёт);
+        }
+
         float cx() {
             return (float)(13 + this.ст * 70) - 35.0f;
         }

@@ -495,6 +495,7 @@ public final class Lines {
     private static final Map<Identifier, String> ЗОВУТ = new LinkedHashMap<Identifier, String>();
     private static int отложено;
     private static final String ПАПКА = "assets/mcfriend/lines/";
+    private static final String ПАПКА_АНГЛ = "assets/mcfriend/lines_en/";
     private static final Pattern С_НОМЕРОМ;
     private static final Pattern ПРИОРИТЕТ_СТРОКА;
     private static final Pattern ВЗГЛЯД_СТРОКА;
@@ -616,11 +617,20 @@ public final class Lines {
      * Enabled aggressive exception aggregation
      */
     private static List<String> прочитать(String имя) {
-        String файл = ПАПКА + имя + ".md";
+        if (Язык.английский()) {
+            List<String> английские = Lines.прочитатьИз(ПАПКА_АНГЛ, имя);
+            if (английские != null) {
+                return английские;
+            }
+        }
+        return Lines.прочитатьИз(ПАПКА, имя);
+    }
+
+    private static List<String> прочитатьИз(String папка, String имя) {
+        String файл = папка + имя + ".md";
         try (InputStream in = Lines.class.getResourceAsStream("/" + файл);){
             if (in == null) {
-                List<String> list2 = null;
-                return list2;
+                return null;
             }
             List<String> list = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)).lines().toList();
             return list;

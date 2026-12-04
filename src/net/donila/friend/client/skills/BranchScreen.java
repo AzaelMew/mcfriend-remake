@@ -354,7 +354,7 @@ extends Screen {
         }
         очки = своя ? BranchPoints.очки(this.ветка.id()) : BoryaProgress.очки();
         if (очки > 0) {
-            String тк = "Очки: " + очки;
+            String тк = net.donila.friend.talk.Язык.т("Очки: ") + очки;
             g.drawText(this.textRenderer, тк, 353 - this.textRenderer.getWidth(тк), oy - 2, 8453920, true);
         }
         String ур = String.valueOf(заработано);
@@ -407,27 +407,27 @@ extends Screen {
     private List<FightScreen.Строка> строки(Branches.Узел n) {
         FightScreen.Строка как;
         if (n.вид() == Branches.Вид.ПУСТО) {
-            return List.of(new FightScreen.Строка(this.ветка.ряды().get(n.ряд()) + " — ступень " + n.ст(), 0xFFFFFF), new FightScreen.Строка("Что здесь будет — решим.", 0xAAAAAA));
+            return List.of(new FightScreen.Строка(net.donila.friend.talk.Язык.т(this.ветка.ряды().get(n.ряд())) + net.donila.friend.talk.Язык.т(" — ступень ") + n.ст(), 0xFFFFFF), new FightScreen.Строка("Что здесь будет — решим.", 0xAAAAAA));
         }
         if (this.вид(n) == Branches.Вид.ЕСТЬ) {
             как = new FightScreen.Строка("Взято", 0x55FF55);
         } else if (!this.можно(n)) {
-            как = new FightScreen.Строка("Сначала: " + this.предыдущий(n), 0x8A8A8A);
+            как = new FightScreen.Строка(net.donila.friend.talk.Язык.т("Сначала: ") + this.предыдущий(n), 0x8A8A8A);
         } else {
             int очки = BranchPoints.своя(this.ветка.id()) ? BranchPoints.очки(this.ветка.id()) : BoryaProgress.очки();
             if (очки <= 0) {
-                String чем = switch (this.ветка.id()) {
+                String чем = net.donila.friend.talk.Язык.т(switch (this.ветка.id()) {
                     case "build" -> "закончи постройку";
                     case "friend" -> "побудь рядом с Борей";
                     case "garden" -> "поработай на грядках";
                     case "herd" -> "покорми зверей";
                     default -> "заработай его делом ветки";
-                };
-                как = new FightScreen.Строка("Нужно очко — " + чем, 0xFFAA00);
+                });
+                как = new FightScreen.Строка(net.donila.friend.talk.Язык.т("Нужно очко — ") + чем, 0xFFAA00);
             } else {
                 как = new FightScreen.Строка("Можно взять — нужно очко", 0xFFAA00);
-                как.хвост = "твое";
-                как.хвост2 = ". Нагибайся";
+                как.хвост = net.donila.friend.talk.Язык.т("твое");
+                как.хвост2 = net.donila.friend.talk.Язык.т(". Нагибайся");
             }
         }
         ArrayList<FightScreen.Строка> стр = new ArrayList<FightScreen.Строка>();
@@ -441,7 +441,7 @@ extends Screen {
         // независимы: «Защита» не требует «Инструментов». Игроки этого
         // не понимали и думали, что всё надо качать строго по порядку.
         if ("borya".equals(this.ветка.id())) {
-            for (net.minecraft.text.OrderedText кусок : this.textRenderer.wrapLines(Text.literal("Ряды независимы — любой можно начинать первым."), 220)) {
+            for (net.minecraft.text.OrderedText кусок : this.textRenderer.wrapLines(Text.literal(net.donila.friend.talk.Язык.т("Ряды независимы — любой можно начинать первым.")), 220)) {
                 стр.add(new FightScreen.Строка(BranchScreen.строка(кусок), 0x7A7A7A));
             }
         }

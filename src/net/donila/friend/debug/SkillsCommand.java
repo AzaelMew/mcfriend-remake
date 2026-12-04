@@ -112,7 +112,7 @@ public final class SkillsCommand {
     }
 
     private static int сказать(ServerCommandSource откуда) {
-        откуда.sendFeedback(() -> Text.literal("Бой: уровень " + FightProgress.уровень() + ", очков " + FightProgress.очки()), false);
+        откуда.sendFeedback(() -> Text.literal(net.donila.friend.talk.Язык.т("Бой: уровень ") + FightProgress.уровень() + net.donila.friend.talk.Язык.т(", очков ") + FightProgress.очки()), false);
         return 1;
     }
 
@@ -123,8 +123,8 @@ public final class SkillsCommand {
 
     private static int сказатьВетку(ServerCommandSource откуда, String ветка) {
         String имя = BranchPoints.название(ветка);
-        откуда.sendFeedback(() -> Text.literal(имя + ": очков " + BranchPoints.очки(ветка)
-            + ", заработано " + BranchPoints.заработано(ветка) + " из 5"), false);
+        откуда.sendFeedback(() -> Text.literal(net.donila.friend.talk.Язык.т(имя) + net.donila.friend.talk.Язык.т(": очков ") + BranchPoints.очки(ветка)
+            + net.donila.friend.talk.Язык.т(", заработано ") + BranchPoints.заработано(ветка) + net.donila.friend.talk.Язык.т(" из 5")), false);
         return 1;
     }
 
@@ -136,8 +136,8 @@ public final class SkillsCommand {
     }
 
     private static int сказатьШахта(ServerCommandSource откуда) {
-        откуда.sendFeedback(() -> Text.literal("Шахта: уровень " + MineProgress.уровень() + ", очков " + MineProgress.очки()
-            + ", опыт " + MineProgress.опыт() + " из " + MineProgress.нужноОпыта()), false);
+        откуда.sendFeedback(() -> Text.literal(net.donila.friend.talk.Язык.т("Шахта: уровень ") + MineProgress.уровень() + net.donila.friend.talk.Язык.т(", очков ") + MineProgress.очки()
+            + net.donila.friend.talk.Язык.т(", опыт ") + MineProgress.опыт() + net.donila.friend.talk.Язык.т(" из ") + MineProgress.нужноОпыта()), false);
         return 1;
     }
 }

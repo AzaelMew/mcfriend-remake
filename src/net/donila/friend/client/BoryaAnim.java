@@ -51,7 +51,7 @@ final class BoryaAnim {
     private record Клип(float длина, boolean цикл, Map<String, Кость> кости) {
     }
 
-    private record Кость(List<Кадр> поворот) {
+    private record Кость(List<Кадр> поворот, List<Кадр> смещение) {
     }
 
     /**
@@ -111,21 +111,33 @@ final class BoryaAnim {
             if (часть == null) {
                 continue;
             }
-            float[] в = BoryaAnim.значение(запись.getValue().поворот(), t, клип.цикл(), клип.длина());
-            if (в == null) {
-                continue;
+            Кость кость = запись.getValue();
+            if (!кость.поворот().isEmpty()) {
+                float[] в = BoryaAnim.значение(кость.поворот(), t, клип.цикл(), клип.длина());
+                if (в != null) {
+                    float x = (float)Math.toRadians(-в[0]);
+                    float y = (float)Math.toRadians(-в[1]);
+                    float z = (float)Math.toRadians(в[2]);
+                    if (замена) {
+                        часть.pitch += (x - часть.pitch) * вес;
+                        часть.yaw += (y - часть.yaw) * вес;
+                        часть.roll += (z - часть.roll) * вес;
+                    } else {
+                        часть.pitch += x * вес;
+                        часть.yaw += y * вес;
+                        часть.roll += z * вес;
+                    }
+                }
             }
-            float x = (float)Math.toRadians(-в[0]);
-            float y = (float)Math.toRadians(-в[1]);
-            float z = (float)Math.toRadians(в[2]);
-            if (замена) {
-                часть.pitch += (x - часть.pitch) * вес;
-                часть.yaw += (y - часть.yaw) * вес;
-                часть.roll += (z - часть.roll) * вес;
-            } else {
-                часть.pitch += x * вес;
-                часть.yaw += y * вес;
-                часть.roll += z * вес;
+            if (!кость.смещение().isEmpty()) {
+                float[] п = BoryaAnim.значение(кость.смещение(), t, клип.цикл(), клип.длина());
+                if (п != null) {
+                    // Bedrock-смещение задаётся в пикселях модели (16 = блок),
+                    // как и pivot у ModelPart.
+                    часть.pivotX += п[0] * вес;
+                    часть.pivotY += п[1] * вес;
+                    часть.pivotZ += п[2] * вес;
+                }
             }
         }
     }
@@ -230,13 +242,13 @@ final class BoryaAnim {
             if (!вход.getValue().isJsonObject()) {
                 continue;
             }
-            JsonElement поворот = вход.getValue().getAsJsonObject().get("rotation");
-            if (поворот == null) {
-                continue;
-            }
-            List<Кадр> кадры = BoryaAnim.кадры(поворот);
-            if (!кадры.isEmpty()) {
-                карта.put(вход.getKey(), new Кость(кадры));
+            JsonObject поворот = вход.getValue().getAsJsonObject();
+            JsonElement вращение = поворот.get("rotation");
+            JsonElement смещение = поворот.get("position");
+            List<Кадр> кадры = вращение == null ? List.of() : BoryaAnim.кадры(вращение);
+            List<Кадр> сдвиг = смещение == null ? List.of() : BoryaAnim.кадры(смещение);
+            if (!кадры.isEmpty() || !сдвиг.isEmpty()) {
+                карта.put(вход.getKey(), new Кость(кадры, сдвиг));
             }
         }
         return new Клип(длина, цикл, карта);

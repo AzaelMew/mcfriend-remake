@@ -37,6 +37,11 @@ extends PlayerEntityModel<WalkerEntity> {
     public void setupAnim(WalkerEntity who, float шаг, float размах, float время, float голова, float наклон) {
         BoryaEntity боря;
         boolean показывает;
+        // Анимации добавляют смещения к pivot, поэтому перед каждым кадром
+        // возвращаем части к базовой позе — иначе покачивание накапливалось бы.
+        for (ModelPart часть : List.of(this.head, this.body, this.rightArm, this.leftArm, this.rightLeg, this.leftLeg)) {
+            часть.resetTransform();
+        }
         super.setAngles(who, шаг, размах, время, голова, наклон);
         if (who.isInPose(EntityPose.SLEEPING)) {
             for (ModelPart часть : List.of(this.rightArm, this.leftArm, this.rightLeg, this.leftLeg)) {
@@ -64,6 +69,9 @@ extends PlayerEntityModel<WalkerEntity> {
         this.leftSleeve.copyTransform(this.leftArm);
         this.rightPants.copyTransform(this.rightLeg);
         this.leftPants.copyTransform(this.leftLeg);
+        // Слой одежды и шляпа тоже должны повторять анимированные тело и голову.
+        this.jacket.copyTransform(this.body);
+        this.hat.copyTransform(this.head);
     }
 }
 

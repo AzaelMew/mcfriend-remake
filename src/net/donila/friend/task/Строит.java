@@ -70,6 +70,10 @@ public final class Строит implements Task {
         who.копатьЗаБлоками(true);
         this.trip = -1;
         this.идтиДо = -1L;
+        this.проверкаВ = -1L;
+        this.починок = 0;
+        this.найденПредмет = null;
+        this.найденГде = null;
     }
 
     @Override

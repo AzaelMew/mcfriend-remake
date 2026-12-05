@@ -33,3 +33,7 @@ launcher-backup/
 # Python
 __pycache__/
 *.pyc
+
+# Порт 1.16.5
+mc1165/build/
+mc1165/.gradle/

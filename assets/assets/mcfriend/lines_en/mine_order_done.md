@@ -1,6 +1,6 @@
-# Custom order complete.
+# Custom order done
 взгляд радость
 голос спокойно
-1. Done. Got everything you asked for! [тебе]
-2. Got the exact amount — check my bag. [тебе]
-3. Order fulfilled. Need anything else? [тебе]
+1. Got it all. Check my bag. [тебе]
+2. What you asked for is there. [тебе]
+3. Need more? [тебе]

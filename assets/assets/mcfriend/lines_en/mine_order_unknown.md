@@ -1,6 +1,6 @@
-# Don't know that block.
+# Doesn't know that block
 взгляд вопрос
 голос спокойно
-1. No clue what block that is. Try saying it different? [тебе]
-2. Couldn't find that block. Check the name. [тебе]
-3. Not sure what to dig. Hand me the block itself or a proper name. [тебе]
+1. What block is that? Don't know. [тебе]
+2. Haven't found it. Say it another way. [тебе]
+3. Don't understand. Give me the block or a proper name. [тебе]

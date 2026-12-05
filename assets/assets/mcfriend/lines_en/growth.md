@@ -1,10 +1,10 @@
-# Leveling up in practice
+# Learned by doing
 приоритет 2
 взгляд радость
 голос радость
-1. Purr! Seems I've gotten hardier. [тебе]
-2. I don't get tired as fast now, seriously! [тебе] [взгляд радость]
-3. I've got more strength! Thanks for sticking around. [тебе]
-4. Paws don't hurt. I can keep going! [тебе] [голос радость]
-5. Fullness lasts longer — means I don't have to bolt for food. [тебе]
-6. I've gotten tougher. Fighting's less scary now. [тебе] [взгляд обычный]
+1. Mrrow! Lasts longer now, I think. [тебе]
+2. Tire slower. Really. [тебе]
+3. More strength. There. [тебе]
+4. Paws don't ache. I can go on! [тебе]
+5. Fullness holds. No running for food. [тебе]
+6. Tougher now. Fighting's less scary. [тебе] [взгляд обычный]

@@ -13,11 +13,8 @@
 10. Pickaxe is about to break. Shame...
 11. Owner's pickaxe is living its final hits.
 12. Handle's cracked... Pickaxe gonna break soon. [тебе] [взгляд испуг]
-13. Hang in there, little pickaxe...
-14. Just a bit more, pickaxe, hold on!
-15. Feels like the owner's pickaxe is about to leave me.
-16. Owner's handle twitched... I swear I was careful with it. [тебе] [взгляд грусть]
-17. Don't look at me like that, I see the crack myself. [взгляд прищур]
-18. Served the owner for years... And now it's giving up. [тебе] [взгляд грусть]
-19. Y'know, I don't just see it as a pickaxe. It's like a memory to me. [тебе]
-20. Don't take me mining today, okay? Scared I'll break it. [тебе] [голос ворчит]
+13. Handle twitched. I took care of it. [тебе] [взгляд грусть]
+14. Don't stare. I see the crack. [взгляд прищур]
+15. Served for years. Now, soon. [тебе] [взгляд грусть]
+16. A memory. Not a pickaxe. [тебе]
+17. Don't come today. I might break it. [тебе] [голос ворчит]

@@ -13,11 +13,8 @@
 10. Broke. Got used to it, too.
 11. Owner's pickaxe... Thanks for everything.
 12. Rest easy, little pick. You did good work.
-13. Cracked... Completely fell apart.
-14. Don't have the owner's pickaxe anymore...
-15. I'll remember this pickaxe.
-16. It wasn't just a tool to me. It was from the owner. [тебе] [взгляд грусть]
-17. Fine... I'll go get another pickaxe. But I won't forget that one.
-18. Owner... I really tried. [тебе] [взгляд грусть]
-19. Now I've got nothing left of hers. [тебе] [взгляд грусть]
-20. Fine. Off to find a new pickaxe. Still won't replace that one. [тебе]
+13. Not a tool. It was from her. [тебе] [взгляд грусть]
+14. Fine. I'll use another. Not the same.
+15. I tried, owner. [тебе] [взгляд грусть]
+16. Nothing left of it. [тебе] [взгляд грусть]
+17. I'll find a new one. Won't replace it. [тебе]

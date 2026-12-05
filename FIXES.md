@@ -3,6 +3,30 @@
 Правки внесены в декомпилированные исходники в `src/` (пакет `net.donila.friend`).
 Ниже — по каждой жалобе.
 
+## 1.5.10 — реплики снова звучат как Боря (issue #8)
+
+### Переписаны только добавленные реплики
+
+Старые строки из оригинального мода 1.0.0 не тронуты. В пяти файлах, где они
+есть (`mine_old_pickaxe_worn`, `mine_old_pickaxe_broke`, `mine_pickaxe_learned`,
+`sleep_woke_you_near`, `mine_deep_dark_first`), сохранены исходные строки, а
+переписаны только добавленные в конце. Остальные 18 файлов — новые, их
+сократили и переписали в тон оригиналу: коротко, криво, по-кошачьи, без
+отчётов о состоянии задачи, рифм, шаблонов со слэшами и разжёванных чувств
+(`hostess`, `farm_help`, `breed_help`, `night_guard`, `fishing_help`,
+`build_ask`, `build_done`, `boredom`, `relations_good`, `relations_bad`,
+`offline`, `growth`, `go_block`, `find_help`, `dungeon_loot`,
+`mine_order_unknown`, `mine_order_none`, `mine_order_done`).
+
+Английские версии тех же 23 файлов (`lines_en/`) переписаны согласованно.
+
+### Голос «мурчит»
+
+- `talk/Sounds.java`: константа `МУРЧИТ` была, но сам голос не регистрировался,
+  поэтому `Sounds.знаю("мурчит")` возвращал false и реплика молчала. Теперь
+  голос заведён на ванильный `ENTITY_CAT_PURR`.
+- Исправлены теги в `fishing_help.md` (реплика 5) и шапке `relations_good.md`.
+
 ## 1.5.9 — срочно: игра падала на запуске
 
 ### Краш `Cannot read field "field_1883" because ... field_1690 is null`

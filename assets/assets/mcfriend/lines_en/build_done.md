@@ -1,9 +1,9 @@
 # Build's done
 взгляд радость
 голос спокойно
-1. Done! Check out what I whipped up. [тебе]
-2. Build's ready — come on in. [тебе]
-3. I finished the build. Not bad, if I do say so myself. [тебе]
-4. Everything's in place! Thanks for the materials. [тебе]
-5. Done — the farm/house/trading area is waiting for its owner. [тебе]
-6. I nailed it. Hope you like it. [тебе]
+1. Done. Look. [тебе]
+2. Come in. I finished. [тебе]
+3. Came out okay, I guess. [тебе]
+4. All in place. Thanks for the blocks. [тебе]
+5. House. Or barn. Forget which. [тебе]
+6. Did it. You look. [тебе]

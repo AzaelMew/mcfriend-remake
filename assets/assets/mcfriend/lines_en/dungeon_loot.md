@@ -1,10 +1,10 @@
-# Scoping out the dungeon
+# Checks the dungeon
 приоритет 3
 взгляд настороженный
 голос спокойно
-1. Look, there's a chest here! Let me see what's inside. [тебе]
-2. Careful, it's dark in here... I'm right here with you. [тебе] [голос испуг]
-3. Ooh, something interesting here! I'll bring it to you. [тебе] [взгляд радость]
-4. Don't touch it yet, let me handle this. [тебе] [взгляд прищур]
-5. Here, found this in the dungeon. [тебе]
-6. Everything that was in the box is yours now. [тебе] [взгляд радость]
+1. Chest. Let me look. [тебе]
+2. Dark in here... I'm right here. [тебе] [голос испуг]
+3. Oh, something. I'll bring it to you. [тебе] [взгляд радость]
+4. Don't touch. I'll sort it. [тебе] [взгляд прищур]
+5. Here. Out of that box. [тебе]
+6. All that was there is yours. [тебе] [взгляд радость]

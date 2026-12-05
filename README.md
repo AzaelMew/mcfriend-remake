@@ -1,5 +1,5 @@
 # Реверс `mcfriend-1.0.0.jar` (мод «Боря»)
-
+#Тг чат мода "https://t.me/+JkIBeXW3-i02MGVi"
 ## Что это
 
 Fabric-мод для Minecraft 1.21.1 (Java 21) от автора **DoNila**.

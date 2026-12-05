@@ -51,6 +51,8 @@ public final class Цветы {
     public static final int ОБЫЧНЫХ = 10;
     public static final int ОСОБЫХ = 3;
     public static final long ПАУЗА = 1200L;
+    /** Не чаще одного очка дружбы в минуту — иначе 5 цветов заполняют шкалу сразу. */
+    public static final long ОЧКО_ПАУЗА = 1200L;
 
     /** Прокачка «Дружба»: чем ближе Боря, тем чаще дарит цветы и говорит. */
     public static long пауза() {
@@ -73,6 +75,7 @@ public final class Цветы {
     private int сказано;
     private final Map<Identifier, Integer> особые = new HashMap<Identifier, Integer>();
     private long фразаВ = -4611686018427387904L;
+    private long очкоКогда = -4611686018427387904L;
 
     public int сказано() {
         return this.сказано;
@@ -147,8 +150,12 @@ public final class Цветы {
         }
         who.уважить(BranchPerks.есть("friend", "heart_5") ? 0.4f : 0.2f);
         Toss.take(who.bag(), взято.what(), взято.what().getCount());
-        BranchPoints.заработать(who, "friend", 1);
         long сейчас = who.getWorld().getTime();
+        // Пять цветов подряд больше не дают пять очков за секунды.
+        if (сейчас - this.очкоКогда >= Цветы.ОЧКО_ПАУЗА) {
+            BranchPoints.заработать(who, "friend", 1);
+            this.очкоКогда = сейчас;
+        }
         Task дело = who.tasks().current();
         if (Цветы.беда(who)) {
             who.met().встретил(вид);
@@ -233,6 +240,7 @@ public final class Цветы {
         NbtCompound о = new NbtCompound();
         ц.putInt("Сказано", this.сказано);
         ц.putLong("ФразаВ", this.фразаВ);
+        ц.putLong("ОчкоКогда", this.очкоКогда);
         for (Map.Entry<Identifier, Integer> одно : this.особые.entrySet()) {
             о.putInt(одно.getKey().toString(), одно.getValue().intValue());
         }
@@ -245,6 +253,7 @@ public final class Цветы {
         NbtCompound о = ц.getCompound("Особые");
         this.сказано = ц.getInt("Сказано");
         this.фразаВ = ц.contains("ФразаВ") ? ц.getLong("ФразаВ") : -4611686018427387904L;
+        this.очкоКогда = ц.contains("ОчкоКогда") ? ц.getLong("ОчкоКогда") : -4611686018427387904L;
         this.особые.clear();
         for (String ключ : о.getKeys()) {
             Identifier вид = Identifier.tryParse((String)ключ);

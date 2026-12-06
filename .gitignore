@@ -17,7 +17,7 @@ crash-reports/
 # Временные/бинарные артефакты
 *.class
 *.tmp
-core
+/core
 core.*
 release/*.zip
 publish/*.zip

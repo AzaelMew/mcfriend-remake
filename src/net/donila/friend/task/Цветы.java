@@ -13,6 +13,7 @@ import net.donila.friend.McFriend;
 import net.donila.friend.drop.Drops;
 import net.donila.friend.drop.Toss;
 import net.donila.friend.entity.BoryaEntity;
+import net.donila.friend.skills.BoryaSkills;
 import net.donila.friend.skills.BranchPoints;
 import net.donila.friend.skills.BranchPerks;
 import net.donila.friend.skills.SkillTiers;
@@ -51,8 +52,39 @@ public final class Цветы {
     public static final int ОБЫЧНЫХ = 10;
     public static final int ОСОБЫХ = 3;
     public static final long ПАУЗА = 1200L;
-    /** Не чаще одного очка дружбы в минуту — иначе 5 цветов заполняют шкалу сразу. */
-    public static final long ОЧКО_ПАУЗА = 1200L;
+    /** Не чаще одного очка дружбы за полминуты — иначе 5 цветов заполняют шкалу сразу. */
+    public static final long ОЧКО_ПАУЗА = 600L;
+
+    /**
+     * Пауза между очками дружбы за цветы. «Щедрый» и открытое сердце
+     * сокращают её вдвое — раньше они ускоряли только реплики, и игрок
+     * с прокачкой «подарки вдвое чаще» не видел ни одного лишнего очка.
+     */
+    public static long очкоПауза() {
+        long пауза = ОЧКО_ПАУЗА;
+        if (BoryaSkills.есть(BoryaSkills.ПОДАРКИ)) {
+            пауза /= 2L;
+        }
+        if (BranchPerks.есть("friend", "heart_4")) {
+            пауза /= 2L;
+        }
+        return Math.max(100L, пауза);
+    }
+
+    /**
+     * Пауза между повторами цветочных реплик, когда все обычные уже сказаны.
+     * «Щедрый» и открытое сердце сокращают её вдвое.
+     */
+    public static long повтор() {
+        long пауза = 6000L;
+        if (BoryaSkills.есть(BoryaSkills.ПОДАРКИ)) {
+            пауза /= 2L;
+        }
+        if (BranchPerks.есть("friend", "heart_4")) {
+            пауза /= 2L;
+        }
+        return Math.max(600L, пауза);
+    }
 
     /** Прокачка «Дружба»: чем ближе Боря, тем чаще дарит цветы и говорит. */
     public static long пауза() {
@@ -115,7 +147,12 @@ public final class Цветы {
     }
 
     private boolean кончились(Identifier вид) {
-        return Цветы.особый(вид) ? this.особые.getOrDefault(вид, 0) >= 3 : this.сказано >= 10;
+        if (Цветы.особый(вид)) {
+            return this.особые.getOrDefault(вид, 0) >= 3;
+        }
+        // Обычные цветы больше не заканчиваются: после десяти реплик Боря
+        // повторяет их редко (см. выбрать), а не молчит до конца мира.
+        return false;
     }
 
     public static int лицо(Identifier вид) {
@@ -152,7 +189,7 @@ public final class Цветы {
         Toss.take(who.bag(), взято.what(), взято.what().getCount());
         long сейчас = who.getWorld().getTime();
         // Пять цветов подряд больше не дают пять очков за секунды.
-        if (сейчас - this.очкоКогда >= Цветы.ОЧКО_ПАУЗА) {
+        if (сейчас - this.очкоКогда >= Цветы.очкоПауза()) {
             BranchPoints.заработать(who, "friend", 1);
             this.очкоКогда = сейчас;
         }
@@ -209,7 +246,13 @@ public final class Цветы {
             return new Выбор(вид, Set.of("раз " + (this.особые.getOrDefault(вид, 0) + 1)), new ItemStack((ItemConvertible)Registries.ITEM.get(Identifier.ofVanilla((String)Цветы.имя(вид)))));
         }
         if (this.сказано >= 10) {
-            return null;
+            // Все обычные цветы уже показаны по разу. Раньше Боря после этого
+            // замолкал навсегда — и «Щедрый» («подарки вдвое чаще») не давал
+            // ничего. Теперь редкий повтор: раз в пять минут, со скидкой.
+            if (сейчас - this.фразаВ < Цветы.повтор()) {
+                return null;
+            }
+            return new Выбор(первый.вид(), Set.of("снова"), первый.что());
         }
         if (виды.size() > 1) {
             return new Выбор(Lines.ЦВЕТЫ_РАЗНЫЕ, Set.of(), первый.что());

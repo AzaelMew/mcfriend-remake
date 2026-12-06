@@ -1272,6 +1272,7 @@ implements Task {
                 ServerWorld мир = (ServerWorld)world;
                 мир.getChunkManager().sendToOtherNearbyPlayers((Entity)who, (Packet)new EntityAnimationS2CPacket((Entity)м, 4));
                 who.playSound(SoundEvents.ITEM_MACE_SMASH_GROUND_HEAVY, 1.0f, 1.0f);
+                this.порывВетра(who, меч);
             } else if (вПрыжке && (world = who.getWorld()) instanceof ServerWorld) {
                 ServerWorld мир = (ServerWorld)world;
                 мир.getChunkManager().sendToOtherNearbyPlayers((Entity)who, (Packet)new EntityAnimationS2CPacket((Entity)м, 4));
@@ -1300,6 +1301,40 @@ implements Task {
                 }
             }
         }
+    }
+
+    /**
+     * «Порыв ветра» на булаве: после удара сверху Борю подбрасывает, и он может
+     * ударить ещё раз с высоты. Раньше чары просто лежали на предмете и ничего
+     * не делали — игрок жаловался, что булава «не работает».
+     */
+    private void порывВетра(BoryaEntity who, ItemStack меч) {
+        int уровень = net.donila.friend.item.Чары.уровень(меч,
+            (net.minecraft.registry.RegistryKey<net.minecraft.enchantment.Enchantment>)net.minecraft.enchantment.Enchantments.WIND_BURST);
+        if (уровень <= 0 || !(who.getWorld() instanceof ServerWorld)) {
+            return;
+        }
+        ServerWorld мир = (ServerWorld)who.getWorld();
+        BlockPos под = who.getBlockPos();
+        // Не подбрасываем над пустотой и в низком потолке: иначе Боря
+        // шлёпнется с высоты, и это будет уже не приём, а членовредительство.
+        if (who.getY() - мир.getBottomY() < 8
+            || !мир.getBlockState(под.down()).isSolidBlock(мир, под.down())) {
+            return;
+        }
+        for (int вверх = 1; вверх <= 2; ++вверх) {
+            if (!мир.getBlockState(под.up(вверх)).isAir()) {
+                return;
+            }
+        }
+        who.setVelocity(who.getVelocity().x, 0.35 + 0.18 * уровень, who.getVelocity().z);
+        who.velocityModified = true;
+        who.fallDistance = 0.0f;
+        who.playSound(SoundEvents.ITEM_MACE_SMASH_AIR, 1.0f, 1.0f);
+        мир.spawnParticles(ParticleTypes.GUST, who.getX(), who.getY(), who.getZ(), 12, 0.4, 0.2, 0.4, 0.1);
+        // Маршрут, построенный по земле, после подброса неактуален.
+        who.пересчитатьПуть();
+        McFriend.LOGGER.info("Боря: порыв ветра {} — подбросило", уровень);
     }
 
     private void размах(BoryaEntity who, MobEntity м, float сила) {

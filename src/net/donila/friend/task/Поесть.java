@@ -820,6 +820,17 @@ implements Task {
             && !s.isOf(Items.GOLDEN_APPLE) && !s.isOf(Items.ENCHANTED_GOLDEN_APPLE);
     }
 
+    /**
+     * Что отдаём по заказу «Найди еды». Сырое мясо и рыбу тоже: для этого
+     * в репликах есть отдельная метка «сырое» («вот, сырое, но еда»).
+     * Раньше заказ считал только готовое, поэтому Боря после охоты до
+     * таймаута бегал за новым мясом и ничего не отдавал.
+     */
+    static boolean можноОтдать(ItemStack s) {
+        return (Поесть.можноДать(s) || Поесть.сырое(s))
+            && !s.isOf(Items.GOLDEN_APPLE) && !s.isOf(Items.ENCHANTED_GOLDEN_APPLE);
+    }
+
     static boolean плохая(ItemStack s) {
         FoodComponent еда = (FoodComponent)s.get(DataComponentTypes.FOOD);
         if (еда == null || s.isOf(Items.CHICKEN)) {
@@ -1942,7 +1953,7 @@ implements Task {
         }
         for (int i = 0; i < who.bag().size() && this.отложено != 0; ++i) {
             ItemStack s = who.bag().getStack(i);
-            if (!Поесть.можноДать(s)) continue;
+            if (!Поесть.можноОтдать(s)) continue;
             int сколько = this.отложено < 0 ? s.getCount() : Math.min(this.отложено, s.getCount());
             Toss.подНоги((LivingEntity)who, s.split(сколько), this.отложеноКому.getPos());
             if (this.отложено <= 0) continue;
@@ -2045,7 +2056,7 @@ implements Task {
         int всего = 0;
         for (int i = 0; i < who.bag().size(); ++i) {
             ItemStack s = who.bag().getStack(i);
-            if (!Поесть.можноДать(s)) continue;
+            if (!Поесть.можноОтдать(s)) continue;
             всего += s.getCount();
         }
         return всего;

@@ -58,7 +58,11 @@ public final class Маршрут implements Task {
             return false;
         }
         PlayerEntity хозяин = Маршрут.хозяин(who);
-        return хозяин != null && !хозяин.isSpectator() && хозяин.squaredDistanceTo(who) > 1024.0;
+        // Долгий маршрут — только для по-настоящему дальней дистанции.
+        // Раньше порог был 32 блока, и на 30–40 блоках Боря вставал и
+        // «строил маршрут» вместо обычного шага: игрок видел его в 10–20
+        // блоках и думал, что тот завис (issue #5, zzz321123-dev).
+        return хозяин != null && !хозяин.isSpectator() && хозяин.squaredDistanceTo(who) > 2304.0;
     }
 
     @Override
@@ -149,7 +153,7 @@ public final class Маршрут implements Task {
     @Override
     public boolean done(BoryaEntity who) {
         PlayerEntity хозяин = Маршрут.хозяин(who);
-        return who.age >= this.конец || хозяин == null || хозяин.squaredDistanceTo(who) <= 256.0 || who.isSleeping() || who.вОбмороке();
+        return who.age >= this.конец || хозяин == null || хозяин.squaredDistanceTo(who) <= 1024.0 || who.isSleeping() || who.вОбмороке();
     }
 
     @Override

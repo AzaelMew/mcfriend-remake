@@ -3269,6 +3269,9 @@ Speaks {
      */
     @Override
     public PlayerEntity свойРядом(double радиус) {
+        if (!Settings.get().ownerOnly) {
+            return super.свойРядом(радиус);
+        }
         PlayerEntity лучший = null;
         double ближе = Double.MAX_VALUE;
         for (PlayerEntity кто : this.getWorld().getPlayers()) {

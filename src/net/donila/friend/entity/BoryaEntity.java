@@ -52,6 +52,7 @@ import net.donila.friend.perception.Ears;
 import net.donila.friend.perception.Weather;
 import net.donila.friend.skills.BoryaProgress;
 import net.donila.friend.skills.FightProgress;
+import net.donila.friend.skills.WorldSkills;
 import net.donila.friend.talk.Bubble;
 import net.donila.friend.talk.Lines;
 import net.donila.friend.talk.Met;
@@ -891,11 +892,22 @@ Speaks {
 
     @Override
     public void tick() {
+        // Навыки у каждого хозяина свои: весь тик Бори читает и пишет только
+        // его профиль (issue #11). У дикой Бори профиль общий.
+        boolean сервер = !this.getWorld().isClient;
+        if (сервер) {
+            WorldSkills.под(this.хозяин);
+        }
         try {
             this.tickSelf();
         }
         catch (RuntimeException fault) {
             this.сбойВТике(fault);
+        }
+        finally {
+            if (сервер) {
+                WorldSkills.назад();
+            }
         }
     }
 

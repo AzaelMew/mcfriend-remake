@@ -45,6 +45,7 @@ import net.donila.friend.home.PlacedMarks;
 import net.donila.friend.skills.FightProgress;
 import net.donila.friend.skills.MineProgress;
 import net.donila.friend.skills.SkillTiers;
+import net.donila.friend.skills.WorldSkills;
 import net.donila.friend.skills.ОкноШахты;
 import net.donila.friend.task.ВерстакПоказ;
 import net.donila.friend.wheel.WheelAsk;
@@ -191,6 +192,11 @@ implements ClientModInitializer {
         КамераПовтора.init();
         HudRenderCallback.EVENT.register((холст, доля) -> BubbleHud.draw(холст));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            // Экраны навыков читают и пишут прогресс хозяина: в одиночке
+            // это локальный игрок, чей сервер и Боря живут в том же JVM.
+            if (client.player != null) {
+                WorldSkills.держать(client.player.getUuid());
+            }
             WalkerWatch.tick(client);
             Tracer.tick(client);
             boolean можно = SkillsScreen.можноОткрыть(client);

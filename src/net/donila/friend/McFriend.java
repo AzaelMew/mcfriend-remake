@@ -145,8 +145,25 @@ implements ModInitializer {
         PayloadTypeRegistry.playC2S().register(WheelAsk.TYPE, WheelAsk.CODEC);
         PayloadTypeRegistry.playC2S().register(WheelPick.TYPE, WheelPick.CODEC);
         PayloadTypeRegistry.playS2C().register(WheelShow.TYPE, WheelShow.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(WheelAsk.TYPE, (просьба, context) -> context.server().execute(() -> Wheel.открыть(context.player(), просьба)));
-        ServerPlayNetworking.registerGlobalReceiver(WheelPick.TYPE, (выбор, context) -> context.server().execute(() -> Wheel.выбрал(context.player(), выбор)));
+        ServerPlayNetworking.registerGlobalReceiver(WheelAsk.TYPE, (просьба, context) -> context.server().execute(() -> {
+            // Колесо смотрит навыки хозяина, который его крутит.
+            WorldSkills.под(context.player().getUuid());
+            try {
+                Wheel.открыть(context.player(), просьба);
+            }
+            finally {
+                WorldSkills.назад();
+            }
+        }));
+        ServerPlayNetworking.registerGlobalReceiver(WheelPick.TYPE, (выбор, context) -> context.server().execute(() -> {
+            WorldSkills.под(context.player().getUuid());
+            try {
+                Wheel.выбрал(context.player(), выбор);
+            }
+            finally {
+                WorldSkills.назад();
+            }
+        }));
         PayloadTypeRegistry.playC2S().register(net.donila.friend.net.ЗаказДобычиПакет.TYPE, net.donila.friend.net.ЗаказДобычиПакет.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(net.donila.friend.net.ЗаказДобычиПакет.TYPE, (пакет, context) ->
             context.server().execute(() -> net.donila.friend.net.ЗаказДобычиПакет.принять(пакет, context.player())));

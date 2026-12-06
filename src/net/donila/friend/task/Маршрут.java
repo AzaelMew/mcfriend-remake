@@ -57,6 +57,19 @@ public final class Маршрут implements Task {
         if (дело instanceof Fight || дело instanceof Foe || дело instanceof Faint || дело instanceof Fallen || дело instanceof Sleep) {
             return false;
         }
+        // Долгий переход — только запасной вариант, когда Боря без дела.
+        // Раньше «строит маршрут» (ранг 12) перебивал рубку и шахту (ранг 2):
+        // он бросал дерево, шёл к игроку, у 20 блоков разворачивался обратно
+        // и так по кругу. Игроки видели «ступор» на 10–40 блоках и то, что
+        // добытое так и не доходит до них (issue #5, #10, #12).
+        if (дело != null
+                && !(дело instanceof NothingToDo)
+                && !(дело instanceof Follow)
+                && !(дело instanceof HomeIdle)
+                && !(дело instanceof УВхода)
+                && !(дело instanceof Блоки)) {
+            return false;
+        }
         PlayerEntity хозяин = Маршрут.хозяин(who);
         // Долгий маршрут — только для по-настоящему дальней дистанции.
         // Раньше порог был 32 блока, и на 30–40 блоках Боря вставал и

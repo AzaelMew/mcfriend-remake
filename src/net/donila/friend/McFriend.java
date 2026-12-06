@@ -103,6 +103,7 @@ implements ModInitializer {
         ModEntities.register();
         BoryaBag.register();
         net.donila.friend.entity.ЗаказДобычиМеню.register();
+        net.donila.friend.skills.НавыкиСеть.register();
         Peepers.register();
         Sounds.register();
         boolean client = FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT;

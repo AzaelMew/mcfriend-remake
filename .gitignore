@@ -2,6 +2,7 @@
 .gradle/
 **/.gradle/
 /build/
+/build.stale/
 /forge/build/
 /neoforge/build/
 !gradle/wrapper/gradle-wrapper.jar
@@ -17,7 +18,7 @@ crash-reports/
 # Временные/бинарные артефакты
 *.class
 *.tmp
-/core
+core
 core.*
 release/*.zip
 publish/*.zip

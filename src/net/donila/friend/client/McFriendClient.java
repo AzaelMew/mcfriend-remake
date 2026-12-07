@@ -110,6 +110,12 @@ implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.options != null) {
                 net.donila.friend.talk.Язык.установить(client.options.language);
+                // Язык могли поменять в настройках прямо в игре: до перезахода
+                // реплики оставались на прежнем языке, потому что читались один
+                // раз при запуске (issue #24).
+                if (net.donila.friend.talk.Lines.нужноПеречитать()) {
+                    net.donila.friend.talk.Lines.load();
+                }
             }
         });
         EntityRendererRegistry.register(ModEntities.FRIEND, FriendRenderer::new);

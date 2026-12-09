@@ -130,7 +130,9 @@ public final class Кирка {
     private boolean сказалНетВторой;
 
     static PlayerEntity ты(ServerWorld мир, BoryaEntity who, double ближе) {
-        return мир.getClosestPlayer(who.getX(), who.getY(), who.getZ(), ближе, кто -> EntityPredicates.EXCEPT_SPECTATOR.test(кто) && кто.isAlive());
+        // Раньше — просто ближайший игрок: учёба кирке, окно шахты и надпись
+        // «научился» могли уйти чужому игроку. Теперь — хозяин (ownerOnly).
+        return who.свойРядом(ближе);
     }
 
     static boolean вместе(ServerWorld мир, BoryaEntity who, PlayerEntity ты) {
@@ -216,9 +218,14 @@ public final class Кирка {
             }
             boolean руда = Кирка.рудаЛюбая(что);
             for (BoryaEntity боря : сервер.getNonSpectatingEntities(BoryaEntity.class, ты.getBoundingBox().expand(24.0))) {
-                боря.кирка().тыСломалБлок(сервер, где);
-                if (!руда) continue;
-                боря.кирка().тыДобыл(сервер, боря, ты, где, что);
+                // Событие приходит вне тика Бори — опыт и уроки кирки пишем
+                // в профиль его хозяина, а не в общий.
+                net.donila.friend.skills.WorldSkills.заХозяина(боря.хозяин(), () -> {
+                    боря.кирка().тыСломалБлок(сервер, где);
+                    if (руда) {
+                        боря.кирка().тыДобыл(сервер, боря, ты, где, что);
+                    }
+                });
             }
         });
     }
@@ -230,6 +237,10 @@ public final class Кирка {
     void тыДобыл(ServerWorld мир, BoryaEntity who, PlayerEntity ты, BlockPos где, BlockState что) {
         ПодЗемлёй.Руда какая;
         if (!Кирка.вместе(мир, who, ты)) {
+            return;
+        }
+        // Чужой игрок, копающий рядом, не качает чужого Борю.
+        if (net.donila.friend.mind.Settings.get().ownerOnly && !who.мой(ты)) {
             return;
         }
         if (!MineProgress.взят(ЖЕЛЕЗНАЯ)) {

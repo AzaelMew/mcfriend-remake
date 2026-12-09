@@ -493,7 +493,29 @@ public final class Wheel {
             цель = null;
         }
         long поле = кровать != null ? кровать.asLong() : (цель != null ? цель.asLong() : Long.MIN_VALUE);
-        ServerPlayNetworking.send((ServerPlayerEntity)игрок, (CustomPayload)new WheelShow(боря.getName().getString(), Wheel.ответы(игрок, боря, кровать, цель), поле));
+        ServerPlayNetworking.send((ServerPlayerEntity)игрок, (CustomPayload)new WheelShow(Wheel.заголовок(боря), Wheel.ответы(игрок, боря, кровать, цель), поле));
+    }
+
+    /**
+     * В центре колеса раньше всегда было имя Бори. Когда он ждёт ответа,
+     * игрок открывал колесо и видел кнопки «Да/Нет», но не сам вопрос —
+     * он уже улетел из пузыря. Теперь в центре — последний его вопрос.
+     */
+    private static String заголовок(BoryaEntity боря) {
+        String имя = боря.getName().getString();
+        if (!Wheel.ждётОтвета(боря)) {
+            return имя;
+        }
+        long сейчас = боря.getWorld().getTime();
+        for (net.donila.friend.talk.Bubble.Прозвучала п : боря.bubble().прозвучали()) {
+            if (сейчас - п.когда() > 2400L) {
+                break;
+            }
+            if (п.текст().contains("?")) {
+                return п.текст();
+            }
+        }
+        return имя;
     }
 
     public static boolean выбрал(ServerPlayerEntity игрок, WheelPick выбор) {

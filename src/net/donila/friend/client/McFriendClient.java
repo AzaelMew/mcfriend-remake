@@ -296,6 +296,8 @@ implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(PlacedRenderer::render);
         WorldRenderEvents.AFTER_ENTITIES.register(BedPawRenderer::render);
         WorldRenderEvents.AFTER_ENTITIES.register(ВерстакПризрак::render);
+        // Последним: английские копии клиентских команд (/отметка → /mark …).
+        net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((команды, среда) -> net.donila.friend.talk.КомандыEn.зеркала(команды));
     }
 }
 

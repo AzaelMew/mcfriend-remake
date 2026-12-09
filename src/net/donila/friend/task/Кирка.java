@@ -801,15 +801,26 @@ public final class Кирка {
         }
         PlayerEntity ты = Кирка.ты(мир, who, 64.0);
         Vec3d глаза = who.getEyePos();
-        BlockPos лучшая = null;
-        double ближе = Double.MAX_VALUE;
-        for (BlockPos б : this.жила.блоки) {
-            double д = Vec3d.ofCenter((Vec3i)б).squaredDistanceTo(глаза);
-            if (д >= ближе || !Кирка.рудаЛи(мир, б, this.жила.какая) || !Кирка.открыт(мир, б) || this.неТрогать.containsKey(б) || Кирка.подТобой(ты, б) || Placed.of(мир).есть(б) || Кирка.лаваУ(мир, who, б) != null || Кирка.водаУ(мир, б) || this.отложен(б)) continue;
-            лучшая = б;
-            ближе = д;
+        // Отложенные блоки — только когда остальная жила кончилась, и не
+        // больше ОТЛОЖИТЬ_РАЗ раз. Раньше отложенный блок снова становился
+        // целью после каждого добытого: Боря бегал туда-сюда — «добыл
+        // один, вернулся к недостижимому, ушёл, добыл один…».
+        for (int проход = 0; проход < 2; ++проход) {
+            BlockPos лучшая = null;
+            double ближе = Double.MAX_VALUE;
+            for (BlockPos б : this.жила.блоки) {
+                double д = Vec3d.ofCenter((Vec3i)б).squaredDistanceTo(глаза);
+                Integer раз = this.отложены.get(б);
+                if (раз != null && (проход == 0 || раз >= ОТЛОЖИТЬ_РАЗ)) continue;
+                if (д >= ближе || !Кирка.рудаЛи(мир, б, this.жила.какая) || !Кирка.открыт(мир, б) || this.неТрогать.containsKey(б) || Кирка.подТобой(ты, б) || Placed.of(мир).есть(б) || Кирка.лаваУ(мир, who, б) != null || Кирка.водаУ(мир, б)) continue;
+                лучшая = б;
+                ближе = д;
+            }
+            if (лучшая != null) {
+                return лучшая;
+            }
         }
-        return лучшая;
+        return null;
     }
 
     int осталось(ServerWorld мир) {
@@ -875,15 +886,13 @@ public final class Кирка {
         }
     }
 
+    /** Сколько раз блок жилы можно отложить, прежде чем бросить его до конца жилы. */
+    private static final int ОТЛОЖИТЬ_РАЗ = 2;
+
     void отложить(BlockPos б) {
         if (this.жила != null) {
-            this.отложены.put(б.toImmutable(), this.жила.добыто);
+            this.отложены.merge(б.toImmutable(), 1, Integer::sum);
         }
-    }
-
-    private boolean отложен(BlockPos б) {
-        Integer было = this.отложены.get(б);
-        return было != null && this.жила != null && было >= this.жила.добыто;
     }
 
     static BlockPos помеха(ServerWorld мир, BoryaEntity who, BlockPos б) {

@@ -145,6 +145,10 @@ implements ClientModInitializer {
             }
         };
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(WorldSkills::сброситьЗеркало));
+        net.donila.friend.entity.BoryaEntity.КРАДЁТСЯ_КЛИЕНТ = () -> {
+            MinecraftClient мк = MinecraftClient.getInstance();
+            return мк.player != null && мк.player.isSneaking();
+        };
         ClientPlayNetworking.registerGlobalReceiver(ОкноШахты.TYPE, (payload, context) -> context.client().execute(() -> {
             SkillsScreen.шахтуСразу = true;
         }));

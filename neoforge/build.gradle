@@ -137,6 +137,24 @@ tasks.named('processResources') {
     dependsOn tasks.named('fixRefs')
 }
 
+// Заглушки Fabric API (src/net/fabricmc/**) переносятся в свой пакет прямо в
+// готовом JAR: иначе с Sinytra Connector два модуля экспортируют один пакет
+// net.fabricmc.* и игра падает при запуске (issue #9).
+tasks.register('compileRelocateFabric', JavaCompile) {
+    source = fileTree('tools') { include 'RelocateFabric.java' }
+    classpath = configurations.asmTools
+    destinationDirectory = layout.buildDirectory.dir('tools/relocate')
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+tasks.register('relocateFabric', JavaExec) {
+    dependsOn tasks.named('compileRelocateFabric')
+    classpath = files(layout.buildDirectory.dir('tools/relocate')) + configurations.asmTools
+    mainClass = 'RelocateFabric'
+    args = [tasks.named('jar').get().archiveFile.get().asFile.absolutePath]
+}
+
 tasks.named('compileJava') {
     dependsOn tasks.named('fixRefs')
 }
@@ -147,4 +165,5 @@ tasks.named('jar') {
         exclude 'fabric.mod.json', 'mcfriend.mixins.json', 'mcfriend.client.mixins.json', 'LICENSE_mcfriend'
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    finalizedBy tasks.named('relocateFabric')
 }

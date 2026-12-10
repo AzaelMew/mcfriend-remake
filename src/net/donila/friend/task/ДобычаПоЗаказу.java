@@ -67,6 +67,14 @@ public final class ДобычаПоЗаказу implements Task {
     private boolean сказалЦель;
     private Block отдаюБлок;
     private int отдаюСколько;
+    /**
+     * Брёвна дерева, которое Боря сейчас валит. Раньше после каждого бревна
+     * он брал ближайший к себе блок из сканера — чаще всего низ соседнего
+     * дерева, — и за заказ оставлял рощу висящих в воздухе стволов. Теперь
+     * дерево валится целиком снизу вверх, потом следующее.
+     */
+    private final java.util.Set<BlockPos> дерево = new java.util.HashSet<BlockPos>();
+    private static final int БРЁВЕН_В_ДЕРЕВЕ = 96;
 
     @Override
     public String name() {
@@ -92,6 +100,7 @@ public final class ДобычаПоЗаказу implements Task {
         this.отдаюСколько = who.заказДобычи().надо();
         this.начатьПоиск(who);
         this.цели.clear();
+        this.дерево.clear();
         this.цельПлан = null;
         this.дойтиДо = -1L;
         this.trip = -1;
@@ -173,6 +182,19 @@ public final class ДобычаПоЗаказу implements Task {
             return;
         }
         double дотянуться = who.getEyePos().squaredDistanceTo(Vec3d.ofCenter(цель));
+        // Верхнее бревно ствола из-под самого ствола не достать на полблока —
+        // подпрыгиваем и рубим в прыжке, как игрок, а не бросаем его висеть.
+        if (дотянуться > ДОТЯНУТЬСЯ && this.дерево.contains(цель)) {
+            double dx = who.getX() - (цель.getX() + 0.5);
+            double dz = who.getZ() - (цель.getZ() + 0.5);
+            double вверх = цель.getY() + 0.5 - who.getEyeY();
+            if (dx * dx + dz * dz <= 2.25 && вверх > 0.0 && вверх <= 6.0) {
+                if (who.isOnGround()) {
+                    who.getJumpControl().setActive();
+                }
+                дотянуться = ДОТЯНУТЬСЯ;
+            }
+        }
         if (дотянуться > ДОТЯНУТЬСЯ) {
             if (!цель.equals(this.цельПлан)) {
                 this.цельПлан = цель;
@@ -207,7 +229,10 @@ public final class ДобычаПоЗаказу implements Task {
             if (this.trip < 0 || who.trip() != this.trip || сейчас > this.идтиДо) {
                 // WalkTo вернул false — дороги нет. Не ждём таймаут, сразу
                 // пробуем следующий блок.
-                if (!who.WalkTo(цель)) {
+                // Верх ствола после нижних брёвен висит над пустым столбом:
+                // идём не «в бревно», а встаём в этот столб на землю.
+                BlockPos куда = this.дерево.contains(цель) ? ДобычаПоЗаказу.подСтволом(мир, цель) : цель;
+                if (!who.WalkTo(куда)) {
                     this.убратьЦель(who);
                     this.сброситьУдар();
                     this.цельПлан = null;
@@ -265,6 +290,17 @@ public final class ДобычаПоЗаказу implements Task {
             }
         }
         мир.breakBlock(цель, false, (net.minecraft.entity.Entity)who);
+        if (состояние.isIn(net.minecraft.registry.tag.BlockTags.LOGS)) {
+            this.запомнитьДерево(мир, цель, состояние.getBlock());
+            this.дерево.remove(цель);
+            // Заказ кончается на середине ствола — дорубаем дерево, а не
+            // оставляем висящий в воздухе верх.
+            if (заказ.добыто() + 1 >= заказ.надо() && !this.дерево.isEmpty()) {
+                McFriend.LOGGER.info("Боря: заказ — дорубаю дерево: ещё {} бревна сверх заказа", this.дерево.size());
+                заказ.дорубить(this.дерево.size());
+                this.отдаюСколько += this.дерево.size();
+            }
+        }
         this.убратьЦель(who);
         заказ.добыл(1);
         // Добыча по заказу раньше не давала опыта шахты вовсе: опыт шёл
@@ -288,12 +324,63 @@ public final class ДобычаПоЗаказу implements Task {
         this.взмах = 0;
     }
 
-    /** Убирает отработанную цель и заново выбирает ближайшую к текущей позиции. */
+    /**
+     * Убирает отработанную цель и выбирает следующую: сперва оставшиеся
+     * брёвна текущего дерева (снизу вверх), потом ближайшее к Боре.
+     */
     private void убратьЦель(BoryaEntity who) {
         if (!this.цели.isEmpty()) {
-            this.цели.remove(0);
+            BlockPos была = this.цели.remove(0);
+            this.дерево.remove(была);
         }
-        this.цели.sort(java.util.Comparator.comparingDouble(п -> п.getSquaredDistance(who.getBlockPos())));
+        this.упорядочить(who);
+    }
+
+    private void упорядочить(BoryaEntity who) {
+        this.дерево.retainAll(this.цели);
+        this.цели.sort(java.util.Comparator
+            .comparingInt((BlockPos п) -> this.дерево.contains(п) ? 0 : 1)
+            .thenComparingDouble(п -> this.дерево.contains(п) ? п.getY() : п.getSquaredDistance(who.getBlockPos())));
+    }
+
+    /** Клетка на земле под бревном (столб уже срубленного ствола). */
+    private static BlockPos подСтволом(ServerWorld мир, BlockPos бревно) {
+        BlockPos.Mutable б = бревно.down().mutableCopy();
+        for (int i = 0; i < 12 && б.getY() > мир.getBottomY(); ++i) {
+            if (!мир.getBlockState(б.down()).getCollisionShape(мир, б.down()).isEmpty()) {
+                return б.toImmutable();
+            }
+            б.move(net.minecraft.util.math.Direction.DOWN);
+        }
+        return бревно;
+    }
+
+    /** Все брёвна того же дерева, связанные с только что срубленным. */
+    private void запомнитьДерево(ServerWorld мир, BlockPos срублен, Block порода) {
+        java.util.ArrayDeque<BlockPos> очередь = new java.util.ArrayDeque<BlockPos>();
+        java.util.HashSet<BlockPos> видел = new java.util.HashSet<BlockPos>();
+        очередь.add(срублен);
+        видел.add(срублен);
+        int нашёл = 0;
+        while (!очередь.isEmpty() && нашёл < БРЁВЕН_В_ДЕРЕВЕ) {
+            BlockPos б = очередь.poll();
+            for (int dx = -1; dx <= 1; ++dx) {
+                for (int dy = -1; dy <= 1; ++dy) {
+                    for (int dz = -1; dz <= 1; ++dz) {
+                        BlockPos с = б.add(dx, dy, dz);
+                        if (!видел.add(с) || мир.getBlockState(с).getBlock() != порода) {
+                            continue;
+                        }
+                        очередь.add(с);
+                        ++нашёл;
+                        if (!this.цели.contains(с)) {
+                            this.цели.add(с);
+                        }
+                        this.дерево.add(с);
+                    }
+                }
+            }
+        }
     }
 
     private void начатьПоиск(BoryaEntity who) {
@@ -366,7 +453,17 @@ public final class ДобычаПоЗаказу implements Task {
                 continue;
             }
             if (мир.getBlockState(где).getBlock() == нужный) {
-                this.цели.add(где.toImmutable());
+                BlockPos найден = где.toImmutable();
+                // Дерево начинаем снизу: сканер мог задеть ствол посередине.
+                if (мир.getBlockState(найден).isIn(net.minecraft.registry.tag.BlockTags.LOGS)) {
+                    while (мир.getBlockState(найден.down()).getBlock() == нужный) {
+                        найден = найден.down();
+                    }
+                }
+                if (this.цели.contains(найден)) {
+                    continue;
+                }
+                this.цели.add(найден);
                 if (!this.сказалЦель) {
                     this.сказалЦель = true;
                     McFriend.LOGGER.info("Боря: заказ — нашёл {} в {}, иду", who.заказДобычи().блок(), где.toShortString());
@@ -377,7 +474,7 @@ public final class ДобычаПоЗаказу implements Task {
             }
         }
         if (!this.цели.isEmpty()) {
-            this.цели.sort(java.util.Comparator.comparingDouble(п -> п.getSquaredDistance(who.getBlockPos())));
+            this.упорядочить(who);
         }
     }
 

@@ -581,5 +581,10 @@
   "ХОДОК бегом": "WALKER running",
   "ХОДОК пешком": "WALKER walking",
   "Ходит кругами": "Walking in circles",
-  "Ценное": "Valuables"
+  "Ценное": "Valuables",
+  "Это проверка. Ответишь мне?": "This is a test. Will you answer me?",
+  "Услышал: да.": "Got it: yes.",
+  "Услышал: нет.": "Got it: no.",
+  "Боря спросил — открой колесо (R) и ответь.": "Borya asked — open the wheel (R) and answer.",
+  "Да": "Yes"
 }

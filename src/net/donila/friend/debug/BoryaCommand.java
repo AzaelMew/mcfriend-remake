@@ -62,6 +62,8 @@ public final class BoryaCommand {
         CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> dispatcher.register(
             CommandManager.literal("боря")
                 .then(CommandManager.literal("верни").executes(c -> BoryaCommand.верни(c.getSource())))
+                // Проверка колеса: Боря задаёт пробный вопрос, ответ — в колесе (R).
+                .then(CommandManager.literal("вопрос").executes(c -> BoryaCommand.вопрос(c.getSource())))
                 .then(CommandManager.literal("очнись")
                     .requires(кто -> ДЛЯ_РЕБЯТ || кто.hasPermissionLevel(2))
                     .executes(c -> BoryaCommand.очнись(c.getSource())))
@@ -77,6 +79,18 @@ public final class BoryaCommand {
      * заложенного прохода (issue #14). Флаг ухода переживает перезапуск,
      * так что без этой команды игрок оставался без Бори навсегда.
      */
+    private static int вопрос(ServerCommandSource откуда) {
+        ServerPlayerEntity игрок = откуда.getPlayer();
+        BoryaEntity боря = игрок == null ? null : net.donila.friend.wheel.Wheel.ближний(игрок);
+        if (боря == null) {
+            откуда.sendError(Text.literal(net.donila.friend.talk.Язык.т("Рядом нет твоего Бори.")));
+            return 0;
+        }
+        net.donila.friend.wheel.Wheel.тестовыйВопрос(боря);
+        откуда.sendFeedback(() -> Text.literal(net.donila.friend.talk.Язык.т("Боря спросил — открой колесо (R) и ответь.")), false);
+        return 1;
+    }
+
     private static int верни(ServerCommandSource откуда) {
         ServerPlayerEntity игрок = откуда.getPlayer();
         if (игрок == null) {

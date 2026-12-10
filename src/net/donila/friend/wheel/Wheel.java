@@ -76,6 +76,32 @@ public final class Wheel {
     public static final String ВЕРСТАК_ГДЕ_ХОЧЕШЬ = "верстак_где_хочешь";
     public static final String ПОКА_ТАК = "снаряжение_пока";
     public static final String ЕДА_НЕТ = "еда_нет";
+    static final String ТЕСТ_ДА = "тест_да";
+    static final String ТЕСТ_НЕТ = "тест_нет";
+    /** Пробный вопрос (/боря вопрос): Боря → до какого тика ждёт ответа. */
+    private static final java.util.Map<java.util.UUID, Long> ТЕСТ = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Проверка колеса: Боря задаёт пробный вопрос и минуту ждёт ответа
+     * («Да»/«Нет» в колесе). Ничего в игре не меняет.
+     */
+    public static void тестовыйВопрос(BoryaEntity боря) {
+        ТЕСТ.put(боря.getUuid(), боря.getWorld().getTime() + 1200L);
+        боря.bubble().сказать(net.donila.friend.talk.Язык.т("Это проверка. Ответишь мне?"));
+        McFriend.LOGGER.info("Боря: пробный вопрос — жду ответа в колесе минуту");
+    }
+
+    private static boolean тестЖдёт(BoryaEntity боря) {
+        Long до = ТЕСТ.get(боря.getUuid());
+        if (до == null) {
+            return false;
+        }
+        if (боря.getWorld().getTime() > до) {
+            ТЕСТ.remove(боря.getUuid());
+            return false;
+        }
+        return true;
+    }
     public static final String ЭТО_ТЕБЕ = "это_тебе";
     public static final String ХВАТИТ = "дрова_хватит";
     public static final String РУКАМИ = "дрова_руками";
@@ -193,6 +219,10 @@ public final class Wheel {
         if (боря.голод().ждётОтвета()) {
             ответы.add(new WheelShow.Ответ(ЕДА_НЕТ, "Нет", true, ""));
         }
+        if (Wheel.тестЖдёт(боря)) {
+            ответы.add(new WheelShow.Ответ(ТЕСТ_ДА, "Да", true, ""));
+            ответы.add(new WheelShow.Ответ(ТЕСТ_НЕТ, "Нет", true, ""));
+        }
         if (боря.запасДерева().ждётТвоегоОтвета()) {
             ответы.add(new WheelShow.Ответ(ВЕРСТАК_ПОКАЖУ, "Сейчас покажу", true, ""));
             ответы.add(new WheelShow.Ответ(ВЕРСТАК_ГДЕ_ХОЧЕШЬ, "Ставь где хочешь", true, ""));
@@ -216,7 +246,7 @@ public final class Wheel {
 
     public static boolean ждётОтвета(BoryaEntity боря) {
         Request р = боря.дрова();
-        return боря.проводить() == BoryaEntity.Проводить.ПРОСИТ || р != null && !р.вопрос.isEmpty() && р.ответ.isEmpty() || боря.снаряжение().ждёт() || боря.голод().ждётОтвета() || боря.шахта().ждётОтвета() || боря.запасДерева().ждётТвоегоОтвета();
+        return Wheel.тестЖдёт(боря) || боря.проводить() == BoryaEntity.Проводить.ПРОСИТ || р != null && !р.вопрос.isEmpty() && р.ответ.isEmpty() || боря.снаряжение().ждёт() || боря.голод().ждётОтвета() || боря.шахта().ждётОтвета() || боря.запасДерева().ждётТвоегоОтвета();
     }
 
     private static void дрова(BoryaEntity боря, List<WheelShow.Ответ> ответы, String ждёшь) {
@@ -696,6 +726,12 @@ public final class Wheel {
             }
             case "снаряжение_пока": {
                 боря.снаряжение().покаТак(боря, (PlayerEntity)игрок);
+                break;
+            }
+            case "тест_да":
+            case "тест_нет": {
+                ТЕСТ.remove(боря.getUuid());
+                боря.bubble().сказать(net.donila.friend.talk.Язык.т(ТЕСТ_ДА.equals(ответ.id()) ? "Услышал: да." : "Услышал: нет."));
                 break;
             }
             case "еда_нет": {

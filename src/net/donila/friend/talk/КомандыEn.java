@@ -31,6 +31,7 @@ public final class КомандыEn {
         Map.entry("ии", "ai"),
         // /боря
         Map.entry("очнись", "wake"),
+        Map.entry("вопрос", "ask"),
         Map.entry("моб", "mob"),
         Map.entry("шлем", "helmet"),
         Map.entry("дома", "home"),

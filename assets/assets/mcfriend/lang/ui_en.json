@@ -586,5 +586,8 @@
   "Услышал: да.": "Got it: yes.",
   "Услышал: нет.": "Got it: no.",
   "Боря спросил — открой колесо (R) и ответь.": "Borya asked — open the wheel (R) and answer.",
-  "Да": "Yes"
+  "Да": "Yes",
+  "Без прав оператора — только игроку, для своего Бори.": "Without operator rights this only works for a player, on their own Borya.",
+  "Боря и так в сознании": "Borya is already conscious",
+  "Боря очнулся": "Borya woke up"
 }

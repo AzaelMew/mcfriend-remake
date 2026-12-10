@@ -145,6 +145,10 @@ implements ClientModInitializer {
             }
         };
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(WorldSkills::сброситьЗеркало));
+        net.donila.friend.entity.BoryaEntity.КРАДЁТСЯ_КЛИЕНТ = () -> {
+            MinecraftClient мк = MinecraftClient.getInstance();
+            return мк.player != null && мк.player.isSneaking();
+        };
         ClientPlayNetworking.registerGlobalReceiver(ОкноШахты.TYPE, (payload, context) -> context.client().execute(() -> {
             SkillsScreen.шахтуСразу = true;
         }));
@@ -292,6 +296,8 @@ implements ClientModInitializer {
         WorldRenderEvents.AFTER_ENTITIES.register(PlacedRenderer::render);
         WorldRenderEvents.AFTER_ENTITIES.register(BedPawRenderer::render);
         WorldRenderEvents.AFTER_ENTITIES.register(ВерстакПризрак::render);
+        // Последним: английские копии клиентских команд (/отметка → /mark …).
+        net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((команды, среда) -> net.donila.friend.talk.КомандыEn.зеркала(команды));
     }
 }
 

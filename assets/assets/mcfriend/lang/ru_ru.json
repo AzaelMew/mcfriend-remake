@@ -90,5 +90,8 @@
   "mcfriend.mine.learned": "У Бори открылся навык владения киркой",
   "item.mcfriend.borya_egg": "Яйцо Бори",
   "key.mcfriend.low_graphics": "Лёгкая графика (слабый ПК)",
-  "key.mcfriend.reveal_skills": "Показать открытые навыки"
+  "key.mcfriend.reveal_skills": "Показать открытые навыки",
+  "mcfriend.window.title": "Боря",
+  "mcfriend.window.mine_order": "Заказ добычи Боре",
+  "mcfriend.window.bag": "Мешок Бори"
 }

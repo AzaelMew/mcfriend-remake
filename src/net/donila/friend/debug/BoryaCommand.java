@@ -62,8 +62,10 @@ public final class BoryaCommand {
         CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> dispatcher.register(
             CommandManager.literal("боря")
                 .then(CommandManager.literal("верни").executes(c -> BoryaCommand.верни(c.getSource())))
+                // Проверка колеса: Боря задаёт пробный вопрос, ответ — в колесе (R).
+                .then(CommandManager.literal("вопрос").executes(c -> BoryaCommand.вопрос(c.getSource())))
+                // Без читов — только своего Борю (issue #36); оператор будит всех.
                 .then(CommandManager.literal("очнись")
-                    .requires(кто -> ДЛЯ_РЕБЯТ || кто.hasPermissionLevel(2))
                     .executes(c -> BoryaCommand.очнись(c.getSource())))
                 .then(CommandManager.literal("моб")
                     .requires(кто -> кто.hasPermissionLevel(2))
@@ -77,6 +79,18 @@ public final class BoryaCommand {
      * заложенного прохода (issue #14). Флаг ухода переживает перезапуск,
      * так что без этой команды игрок оставался без Бори навсегда.
      */
+    private static int вопрос(ServerCommandSource откуда) {
+        ServerPlayerEntity игрок = откуда.getPlayer();
+        BoryaEntity боря = игрок == null ? null : net.donila.friend.wheel.Wheel.ближний(игрок);
+        if (боря == null) {
+            откуда.sendError(Text.literal(net.donila.friend.talk.Язык.т("Рядом нет твоего Бори.")));
+            return 0;
+        }
+        net.donila.friend.wheel.Wheel.тестовыйВопрос(боря);
+        откуда.sendFeedback(() -> Text.literal(net.donila.friend.talk.Язык.т("Боря спросил — открой колесо (R) и ответь.")), false);
+        return 1;
+    }
+
     private static int верни(ServerCommandSource откуда) {
         ServerPlayerEntity игрок = откуда.getPlayer();
         if (игрок == null) {
@@ -101,15 +115,21 @@ public final class BoryaCommand {
     }
 
     private static int очнись(ServerCommandSource откуда) {
+        boolean всех = ДЛЯ_РЕБЯТ || откуда.hasPermissionLevel(2);
+        ServerPlayerEntity игрок = откуда.getPlayer();
+        if (!всех && игрок == null) {
+            откуда.sendError(Text.literal(net.donila.friend.talk.Язык.т("Без прав оператора — только игроку, для своего Бори.")));
+            return 0;
+        }
         int сколько = 0;
         for (ServerWorld мир : откуда.getServer().getWorlds()) {
-            for (BoryaEntity боря : мир.getEntitiesByType(ModEntities.BORYA, BoryaEntity::погиб)) {
+            for (BoryaEntity боря : мир.getEntitiesByType(ModEntities.BORYA, б -> б.погиб() && (всех || б.мой(игрок)))) {
                 боря.очнуться();
                 ++сколько;
             }
         }
         int всего = сколько;
-        откуда.sendFeedback(() -> Text.literal((String)(всего == 0 ? "Боря и так в сознании" : "Боря очнулся")), false);
+        откуда.sendFeedback(() -> Text.literal(net.donila.friend.talk.Язык.т(всего == 0 ? "Боря и так в сознании" : "Боря очнулся")), false);
         return всего;
     }
 
